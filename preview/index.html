@@ -72,8 +72,10 @@
   .edit span:nth-child(2) { flex: 1; }
   .edit button { min-width: 40px; height: 40px; }
   .opt { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 20px; }
-  .opt .seg { background: #2d2d30; font-size: 14px; }
-  .opt .seg button[aria-pressed="true"] { background: #8ab4f8; color: #111; }
+  .layouts { display: flex; gap: 4px; padding: 4px; border-radius: 17px; background: #27272a; }
+  .layouts button { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: #fff; }
+  .layouts button[aria-pressed="true"] { background: #3f3f45; }
+  .layouts svg { width: 24px; height: 24px; stroke-width: 2.2; }
   input[type=checkbox] { width: 22px; height: 22px; accent-color: #8ab4f8; }
   #toast { position: absolute; left: 50%; translate: -50% 0; top: 24px; background: #eee; color: #111; padding: 8px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; z-index: 2; }
 </style>
@@ -123,6 +125,8 @@ const P = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.500"/>',
   more: '<path d="M12 5v.100M12 12v.100M12 19v.100"/>',
   tune: '<path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  single: '<rect x="4" y="4" width="16" height="16" rx="4.5"/>',
+  groupsquare: '<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',
   up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
 };
@@ -190,9 +194,9 @@ function editorHtml(cols) {
     <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === selected.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
     <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
   const others = Object.keys(ACTIONS).filter(id => !selected.includes(id));
-  return `<div class="card"><div class="opt">Layout<div class="seg">
-      <button data-act="layout" data-id="row" aria-pressed="${prefs.layout === 'row'}">Single row</button>
-      <button data-act="layout" data-id="grid" aria-pressed="${prefs.layout === 'grid'}">Grid</button></div></div>
+  return `<div class="card"><div class="opt">Layout<div class="layouts">
+      <button data-act="layout" data-id="row" aria-label="Single row" title="Single row" aria-pressed="${prefs.layout === 'row'}">${icon('single')}</button>
+      <button data-act="layout" data-id="grid" aria-label="Grid" title="Grid" aria-pressed="${prefs.layout === 'grid'}">${icon('groupsquare')}</button></div></div>
     <label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
   <p class="notice" role="status" ${notice ? '' : 'hidden'}>${notice}</p>
   <h2>Quick Actions · ${selected.length} of ${max}</h2>
