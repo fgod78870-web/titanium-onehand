@@ -196,3 +196,6 @@ sed -i 's/|| mSupportedProfileType == SupportedProfileType.REGULAR) {/|| mSuppor
 sed -i 's/|| mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD) {/|| mSupportedProfileType == SupportedProfileType.OFF_THE_RECORD || mSupportedProfileType == SupportedProfileType.MIXED) {/' chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
 
 export PATCHED=1
+
+# menu: keep the shortcut row fixed while items scroll when controls are at the bottom
+git apply "$SCRIPT_DIR/patches/bottom-controls-pinned-menu-row.patch" || exit 1

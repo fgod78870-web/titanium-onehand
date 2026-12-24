@@ -1,0 +1,131 @@
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
+index 47427d43..641a3a9c 100644
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenu.java
+@@ -290,6 +290,7 @@ class AppMenu implements OnKeyListener {
+     private @Nullable ListView mListView;
+     private @Nullable ListAdapter mAdapter;
+     private @Nullable View mFooterView;
++    private @Nullable View mPinnedRow;
+     private int mCurrentScreenRotation = -1;
+     private boolean mIsByPermanentButton;
+     private @Nullable AnimatorSet mMenuItemEnterAnimator;
+@@ -325,6 +326,15 @@ class AppMenu implements OnKeyListener {
+         mPositionBelowAnchor = DeviceInfo.isDesktop();
+     }
+ 
++    /**
++     * Sets a view that stays above the scrolling menu items. Must be called before {@link #show}.
++     *
++     * @param pinnedRow The view to pin, or null if every row should scroll.
++     */
++    void setPinnedRow(@Nullable View pinnedRow) {
++        mPinnedRow = pinnedRow;
++    }
++
+     /**
+      * Creates and shows the app menu anchored to the specified view.
+      *
+@@ -496,7 +506,10 @@ class AppMenu implements OnKeyListener {
+         padding.bottom += innerContainer.getPaddingBottom();
+ 
+         int footerHeight = attachFooter(footer, (ViewGroup) contentView, menuWidth);
+-        int headerHeight = attachHeader(header, menuWidth);
++        // Like the list header, the pinned row takes height away from the items.
++        int headerHeight =
++                attachHeader(header, menuWidth)
++                        + attachPinnedRow((ViewGroup) contentView, menuWidth);
+ 
+         if (highlightedItemId != null) {
+             View viewToHighlight = contentView.findViewById(highlightedItemId);
+@@ -1107,6 +1120,21 @@ class AppMenu implements OnKeyListener {
+         return mFooterView.getMeasuredHeight();
+     }
+ 
++    private int attachPinnedRow(ViewGroup contentView, int menuWidth) {
++        if (mPinnedRow == null) return 0;
++
++        ViewGroup innerContainer = contentView.findViewById(R.id.app_menu_content_container);
++        innerContainer.addView(
++                mPinnedRow,
++                innerContainer.indexOfChild(innerContainer.findViewById(R.id.app_menu_list)));
++
++        int widthMeasureSpec = MeasureSpec.makeMeasureSpec(menuWidth, MeasureSpec.EXACTLY);
++        int heightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
++        mPinnedRow.measure(widthMeasureSpec, heightMeasureSpec);
++
++        return mPinnedRow.getMeasuredHeight();
++    }
++
+     @RequiresNonNull("mListView")
+     private int attachHeader(@Nullable View header, int menuWidth) {
+         if (header == null) return 0;
+diff --git a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuHandlerImpl.java b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuHandlerImpl.java
+index 84fb4609..fea68a24 100644
+--- a/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuHandlerImpl.java
++++ b/chrome/browser/ui/android/appmenu/internal/java/src/org/chromium/chrome/browser/ui/appmenu/AppMenuHandlerImpl.java
+@@ -16,6 +16,7 @@ import android.text.TextUtils;
+ import android.util.SparseArray;
+ import android.view.ContextThemeWrapper;
+ import android.view.Display;
++import android.view.LayoutInflater;
+ import android.view.View;
+ import android.view.ViewGroup;
+ import android.view.ViewStub;
+@@ -57,6 +58,7 @@ import org.chromium.ui.modelutil.MVCListAdapter.ListItem;
+ import org.chromium.ui.modelutil.MVCListAdapter.ModelList;
+ import org.chromium.ui.modelutil.ModelListAdapter;
+ import org.chromium.ui.modelutil.PropertyModel;
++import org.chromium.ui.modelutil.PropertyModelChangeProcessor;
+ import org.chromium.ui.widget.Toast;
+ 
+ import java.util.ArrayList;
+@@ -119,6 +121,8 @@ class AppMenuHandlerImpl
+     private final WindowAndroid mWindowAndroid;
+     private final BrowserControlsStateProvider mBrowserControlsStateProvider;
+     private @Nullable ModelList mModelList;
++    // The shortcut row when it is shown outside of the scrolling list, otherwise null.
++    private @Nullable PropertyModel mPinnedIconRow;
+     private @Nullable HierarchicalMenuController<AppMenuPopup> mHierarchicalMenuController;
+     private final SubmenuHeaderFactory mSubmenuHeaderFactory;
+     private final ListObserver<Void> mListObserver;
+@@ -363,6 +367,15 @@ class AppMenuHandlerImpl
+ 
+         setupModelForHighlightAndClick(mModelList, mHighlightMenuId, this);
+ 
++        // With bottom controls, the menu opens upward from the thumb and usually has to scroll.
++        // Take the shortcut row out of the list so it stays put while the items scroll.
++        mPinnedIconRow = null;
++        if (mBrowserControlsStateProvider.getControlsPosition() == ControlsPosition.BOTTOM
++                && mModelList.size() > 1
++                && mModelList.get(0).type == AppMenuItemType.BUTTON_ROW) {
++            mPinnedIconRow = mModelList.removeAt(0).model;
++        }
++
+         AppMenuAdapter adapter = new AppMenuAdapter(mModelList);
+         SparseArray<BiFunction<Context, PropertyModel, Integer>> customSizingProviders =
+                 new SparseArray<>();
+@@ -813,6 +826,14 @@ class AppMenuHandlerImpl
+                         ? mBrowserControlsStateProvider.getTopControlsHeight()
+                         : 0;
+ 
++        View pinnedRow = null;
++        if (mPinnedIconRow != null) {
++            pinnedRow = LayoutInflater.from(wrapper).inflate(R.layout.icon_row_menu_item, null);
++            PropertyModelChangeProcessor.create(
++                    mPinnedIconRow, pinnedRow, AppMenuItemViewBinder::bindIconRowItem);
++        }
++        mAppMenu.setPinnedRow(pinnedRow);
++
+         mAppMenu.show(
+                 wrapper,
+                 anchorView,
+@@ -857,6 +878,8 @@ class AppMenuHandlerImpl
+     }
+ 
+     private boolean addTopPaddingBeforeFirstRow() {
++        // The pinned row is above the first list item and brings its own padding.
++        if (mPinnedIconRow != null) return false;
+         if (mModelList == null || mModelList.isEmpty()) return false;
+         return mModelList.get(0).type != AppMenuItemType.BUTTON_ROW;
+     }
