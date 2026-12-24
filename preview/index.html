@@ -168,20 +168,22 @@ const customizeItem = `<button class="item" data-act="edit">${icon('tune')}Custo
 
 function editorHtml(cols) {
   const max = capacity(cols);
-  const row = (id, i) => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}${i >= max ? ' <small style="color:#aaa">· in list</small>' : ''}</span>
+  // Only what the menu will display is listed as selected. Everything else is under Add.
+  const selected = prefs.quick.slice(0, max);
+  const row = (id, i) => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="up" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} up" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
-    <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === prefs.quick.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+    <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === selected.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
     <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
-  const others = Object.keys(ACTIONS).filter(id => !prefs.quick.includes(id));
+  const others = Object.keys(ACTIONS).filter(id => !selected.includes(id));
   return `<div class="card"><div class="opt">Layout<div class="seg">
       <button data-act="layout" data-id="row" aria-pressed="${prefs.layout === 'row'}">Single row</button>
       <button data-act="layout" data-id="grid" aria-pressed="${prefs.layout === 'grid'}">Grid</button></div></div>
     <label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
-  <h2>Quick Actions · ${Math.min(prefs.quick.length, max)} of ${max}</h2>
-  <div class="card">${prefs.quick.map(row).join('') || '<div class="opt">None selected</div>'}</div>
-  <h2>Add</h2>
+  <h2>Quick Actions · ${selected.length} of ${max}</h2>
+  <div class="card">${selected.map(row).join('') || '<div class="opt">None selected</div>'}</div>
+  <h2>Add${selected.length >= max ? ' · remove one first' : ''}</h2>
   <div class="card">${others.map(id => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
-    <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${prefs.quick.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
+    <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${selected.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
   <div class="card"><button class="item" data-act="reset">Reset to default</button></div>`;
 }
 
@@ -243,6 +245,9 @@ document.addEventListener('click', e => {
   if (b.dataset.view) { view[b.dataset.view] = id; view.editing = false; view.open = true; return render(); }
   if (run) return toast(ACTIONS[run][0]);
   if (!act) return;
+  // An edit saves exactly what was on screen, so nothing hidden can slide back in later.
+  // Just switching layout or names keeps the saved choices.
+  if (['add', 'remove', 'up', 'down'].includes(act)) prefs.quick = prefs.quick.slice(0, capacity(columns($('sheet').clientWidth - 40)));
   const q = prefs.quick, i = q.indexOf(id), y = $('scroll').scrollTop;
   if (act === 'edit') view.editing = true;
   if (act === 'done') view.editing = false;
