@@ -47,8 +47,8 @@
   .urlcard div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
   .urlcard div button { width: 48px; height: 40px; border-radius: 12px; background: #2b2b2e; display: grid; place-items: center; }
 
-  .quick { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); row-gap: 8px; }
-  .quick button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 48px; justify-content: center; min-width: 0; }
+  .quick { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 8px; }
+  .quick button { flex: 0 0 calc(100% / var(--cols)); display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 48px; justify-content: center; min-width: 0; }
   .quick span.name { font-size: 12px; color: #bbb; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
   .quick.row .ico { width: 56px; max-width: 100%; height: 52px; border-radius: 17px; background: #2d2d30; display: grid; place-items: center; }
   .quick.grid { padding: 14px 4px; row-gap: 18px; }
@@ -72,7 +72,7 @@
   .edit span:nth-child(2) { flex: 1; }
   .edit button { min-width: 40px; height: 40px; }
   .opt { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 20px; }
-  .layouts { display: flex; gap: 4px; padding: 4px; border-radius: 17px; background: #27272a; }
+  .layouts { align-self: center; display: flex; gap: 4px; padding: 4px; border-radius: 17px; background: #1c1c1e; }
   .layouts button { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: #fff; }
   .layouts button[aria-pressed="true"] { background: #3f3f45; }
   .layouts svg { width: 24px; height: 24px; stroke-width: 2.2; }
@@ -194,10 +194,7 @@ function editorHtml(cols) {
     <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === selected.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
     <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
   const others = Object.keys(ACTIONS).filter(id => !selected.includes(id));
-  return `<div class="card"><div class="opt">Layout<div class="layouts">
-      <button data-act="layout" data-id="row" aria-label="Single row" title="Single row" aria-pressed="${prefs.layout === 'row'}">${icon('single')}</button>
-      <button data-act="layout" data-id="grid" aria-label="Grid" title="Grid" aria-pressed="${prefs.layout === 'grid'}">${icon('groupsquare')}</button></div></div>
-    <label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
+  return `<div class="card"><label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
   <p class="notice" role="status" ${notice ? '' : 'hidden'}>${notice}</p>
   <h2>Quick Actions · ${selected.length} of ${max}</h2>
   <div class="card">${selected.map(row).join('')}${Array.from({ length: free }, (_, n) => `<button class="slot" data-act="slot">${icon('plus')}<span>Empty slot ${selected.length + n + 1}<small>Tap to choose an action</small></span></button>`).join('')}</div>
@@ -230,7 +227,10 @@ function render() {
   const pinned = $('pinned');
   pinned.hidden = false;
   if (view.editing) {
-    pinned.innerHTML = `<div class="head"><b>Customize menu</b><button class="done" data-act="done">Done</button></div>`;
+    pinned.innerHTML = `<div class="head"><b>Customize menu</b><button class="done" data-act="done">Done</button></div>
+      <div class="layouts" role="group" aria-label="Layout">
+        <button data-act="layout" data-id="row" aria-label="Single row" title="Single row" aria-pressed="${prefs.layout === 'row'}">${icon('single')}</button>
+        <button data-act="layout" data-id="grid" aria-label="Grid" title="Grid" aria-pressed="${prefs.layout === 'grid'}">${icon('groupsquare')}</button></div>`;
     $('scroll').innerHTML = editorHtml(cols);
     return;
   }
