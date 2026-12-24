@@ -60,6 +60,10 @@
   .iconrow button { width: 48px; height: 40px; display: grid; place-items: center; }
 
   .notice { flex: none; background: #8ab4f826; border: 1px solid #8ab4f866; border-radius: 16px; padding: 12px 16px; font-size: 14px; line-height: 1.4; }
+  .slot { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); min-height: 56px; margin: 6px 8px; padding: 6px 10px; text-align: left; border: 2px dashed #8ab4f8; border-radius: 16px; background: #8ab4f81f; color: #8ab4f8; animation: pulse 1.2s ease-in-out 3; }
+  .slot small { display: block; color: #bbb; font-size: 12px; }
+  @keyframes pulse { 50% { background: #8ab4f855; } }
+  @media (prefers-reduced-motion: reduce) { .slot { animation: none; } }
   h2 { font-size: 13px; color: #aaa; font-weight: 500; margin: 0 4px -6px; }
   .head { display: flex; justify-content: space-between; align-items: center; }
   .head b { font-size: 18px; }
@@ -192,8 +196,8 @@ function editorHtml(cols) {
     <label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
   <p class="notice" role="status" ${notice ? '' : 'hidden'}>${notice}</p>
   <h2>Quick Actions · ${selected.length} of ${max}</h2>
-  <div class="card">${selected.map(row).join('') || '<div class="opt">None selected</div>'}</div>
-  <h2>Add${selected.length >= max ? ' · remove one first' : ''}</h2>
+  <div class="card">${selected.map(row).join('')}${Array.from({ length: free }, (_, n) => `<button class="slot" data-act="slot">${icon('plus')}<span>Empty slot ${selected.length + n + 1}<small>Tap to choose an action</small></span></button>`).join('')}</div>
+  <h2 id="addHead">Add${selected.length >= max ? ' · remove one first' : ''}</h2>
   <div class="card">${others.map(id => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${selected.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
   <div class="card"><button class="item" data-act="reset">Reset to default</button></div>`;
@@ -260,6 +264,11 @@ document.addEventListener('click', e => {
   if (['add', 'remove', 'up', 'down'].includes(act)) keepShown();
   if (act !== 'up' && act !== 'down') view.dropped = [];
   const q = prefs[prefs.layout], i = q.indexOf(id), y = $('scroll').scrollTop;
+  // An empty slot takes the user to the Add list; nothing is picked for them.
+  if (act === 'slot') {
+    $('addHead').scrollIntoView({ behavior: 'smooth' });
+    return document.querySelector('[data-act=add]')?.focus({ preventScroll: true });
+  }
   if (act === 'edit') view.editing = true;
   if (act === 'done') view.editing = false;
   if (act === 'layout') prefs.layout = id;
