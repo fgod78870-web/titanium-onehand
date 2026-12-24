@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three-dot menu preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Roboto, system-ui, sans-serif; background: #d9d9d9; color: #eee; height: 100dvh; display: flex; flex-direction: column; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:disabled { opacity: .3; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #8ab4f8; outline-offset: -2px; }
+  svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  #controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; padding: 8px; color: #222; font-size: 13px; }
+  .seg { display: flex; background: #fff; border-radius: 99px; padding: 3px; }
+  .seg button { padding: 5px 12px; border-radius: 99px; }
+  .seg button[aria-pressed="true"] { background: #222; color: #fff; }
+
+  #stage { flex: 1; min-height: 0; display: flex; justify-content: center; padding: 0 8px 8px; }
+  #device { position: relative; background: #0a0a0a; width: 100%; max-width: 390px; max-height: 844px; height: 100%; overflow: hidden; border-radius: 12px; }
+  #device.tablet { max-width: 800px; max-height: 1000px; }
+
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; background: #27272a; display: flex; align-items: center; gap: 8px; padding: 0 8px; }
+  #device.top #bar { top: 0; bottom: auto; }
+  #url { flex: 1; background: #1c1c1e; border-radius: 99px; padding: 9px 16px; font-size: 14px; color: #bbb; }
+  #dots { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+  #dots svg { stroke-width: 3; }
+
+  #scrim { position: absolute; inset: 0; background: #0006; }
+  #sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: auto; max-width: 480px; max-height: 88%; background: #27272a; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; padding: 0 16px; }
+  #device.top #sheet { left: auto; top: 48px; bottom: auto; right: 8px; width: 270px; max-height: calc(100% - 64px); border-radius: 8px; padding: 8px 0; margin: 0; background: #2b2b2e; box-shadow: 0 6px 24px #000a; }
+  [hidden] { display: none !important; }
+  #handle { width: 44px; height: 5px; background: #aaa; border-radius: 9px; margin: 9px auto; flex: none; }
+  #pinned { flex: none; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+  #scroll { overflow-y: auto; min-height: 72px; padding-bottom: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+  .card { background: #1c1c1e; border-radius: 24px; flex: none; }
+
+  .site { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 48px; height: 48px; border-radius: 16px; background: #2d2d30; display: grid; place-items: center; font-weight: 700; font-size: 22px; }
+  .site b { display: block; font-size: 18px; }
+  .site small { color: #aaa; }
+  .round { width: 42px; height: 42px; border-radius: 50%; background: #1c1c1e; display: grid; place-items: center; }
+  .site .round { margin-left: auto; }
+  .urlcard { padding: 12px 14px 10px; border-radius: 18px; }
+  .urlcard p { font-size: 15px; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .urlcard div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+  .urlcard div button { width: 48px; height: 40px; border-radius: 12px; background: #2b2b2e; display: grid; place-items: center; }
+
+  .quick { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); row-gap: 8px; }
+  .quick button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 48px; justify-content: center; min-width: 0; }
+  .quick span.name { font-size: 12px; color: #bbb; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  .quick.row .ico { width: 56px; max-width: 100%; height: 52px; border-radius: 17px; background: #2d2d30; display: grid; place-items: center; }
+  .quick.grid { padding: 14px 4px; row-gap: 18px; }
+
+  .item { width: 100%; display: flex; align-items: center; gap: 16px; padding: 0 20px; min-height: 56px; text-align: left; font-size: 16px; }
+  .item em { margin-left: auto; font-style: normal; color: #aaa; font-size: 14px; }
+  #device.top .item { min-height: 48px; padding: 0 16px; }
+  .iconrow { display: flex; justify-content: space-around; padding: 4px 8px 8px; border-bottom: 1px solid #555; }
+  .iconrow button { width: 48px; height: 40px; display: grid; place-items: center; }
+
+  h2 { font-size: 13px; color: #aaa; font-weight: 500; margin: 0 4px -6px; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .head b { font-size: 18px; }
+  .done { background: #8ab4f8; color: #111; padding: 7px 18px; border-radius: 99px; font-weight: 500; }
+  .edit { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px 0 18px; }
+  .edit span:nth-child(2) { flex: 1; }
+  .edit button { min-width: 40px; height: 40px; }
+  .opt { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 20px; }
+  .opt .seg { background: #2d2d30; font-size: 14px; }
+  .opt .seg button[aria-pressed="true"] { background: #8ab4f8; color: #111; }
+  input[type=checkbox] { width: 22px; height: 22px; accent-color: #8ab4f8; }
+  #toast { position: absolute; left: 50%; translate: -50% 0; top: 24px; background: #eee; color: #111; padding: 8px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; z-index: 2; }
+</style>
+</head>
+<body>
+<div id="controls">
+  <div class="seg" id="devSeg" aria-label="Device"></div>
+  <div class="seg" id="barSeg" aria-label="Address bar"></div>
+</div>
+<div id="stage">
+  <div id="device">
+    <div id="scrim" hidden></div>
+    <div id="bar"><div id="url">google.com</div><button id="dots" aria-label="Open menu"></button></div>
+    <div id="sheet" role="dialog" aria-label="Browser menu">
+      <div id="handle"></div>
+      <div id="pinned"></div>
+      <div id="scroll"></div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+  </div>
+</div>
+<script>
+const P = {
+  bookmarks: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  history: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  download: '<circle cx="12" cy="12" r="9"/><path d="M12 7v9m-4-4 4 4 4-4"/>',
+  settings: '<path d="m12 2 8.700 5v10L12 22l-8.700-5V7z"/><circle cx="12" cy="12" r="3"/>',
+  desktop: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4m-4 0h8"/>',
+  translate: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h6m-3-2v2c0 3-2 5-3 6m1-4c1 2 3 3 4 4M4 17h16"/>',
+  find: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  zoom: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4M11 8v6m-3-3h6"/>',
+  newtab: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8m-4-4h8"/>',
+  incognito: '<path d="M5 12c0-12 14-12 14 0l1 5c-2 5-14 5-16 0z"/><path d="M9 12v1m6-1v1"/>',
+  groups: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.500 14v7m-3.500-3.500h7"/>',
+  dark: '<path d="M20 15A9 9 0 1 1 9 4a7 7 0 0 0 11 11z"/>',
+  home: '<path d="M4 10 12 4l8 6v10H4z"/><path d="M9 16h6"/>',
+  copy: '<rect x="3" y="3" width="13" height="13" rx="4"/><path d="M20 9c1 0 1 1 1 2v6c0 3-1 4-4 4h-6c-1 0-2 0-2-1"/>',
+  ext: '<path d="M4 8h4C6 3 15 3 13 8h5v4c5-2 5 7 0 5v4H4v-4c4 1 4-5 0-4z"/>',
+  windows: '<rect x="3" y="8" width="13" height="12" rx="2"/><path d="M3 12h13M8 8V4h13v11h-5"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  dev: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>',
+  share: '<circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.500 11 7-4.500m-7 6.500 7 4.500"/>',
+  qr: '<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h2m4 0v2m-6 4h2m4-2v2"/>',
+  reload: '<path d="M4 12a8 8 0 1 0 3-6L4 9m0-5v5h5"/>',
+  forward: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  star: '<path d="m12 3 2.800 5.700 6.200.900-4.500 4.400 1 6.200-5.500-2.900-5.500 2.900 1-6.200L3 9.600l6.200-.900z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.500"/>',
+  more: '<path d="M12 5v.100M12 12v.100M12 19v.100"/>',
+  tune: '<path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+};
+const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+
+// id: [name, icon, trailing text]
+const ACTIONS = {
+  newtab: ['New Tab', 'newtab'], incognito: ['Open in Incognito', 'incognito'], groups: ['Tab groups', 'groups'],
+  dark: ['Dark Mode', 'dark', 'On'], bookmarks: ['Bookmarks', 'bookmarks'], history: ['History', 'history'],
+  download: ['Downloads', 'download'], settings: ['Settings', 'settings'], desktop: ['Desktop mode', 'desktop'],
+  translate: ['Translate', 'translate'], find: ['Find in page', 'find'], zoom: ['Zoom', 'zoom'],
+  home: ['Add to home', 'home'], copy: ['Copy link', 'copy'], share: ['Share', 'share'],
+  ext: ['Extensions', 'ext', '›'], windows: ['Window Management', 'windows', '›'],
+  lock: ['Password Management', 'lock', '›'], dev: ['Devtools', 'dev'],
+};
+const DEFAULTS = { layout: 'grid', names: true, quick: ['bookmarks','history','download','settings','desktop','translate','find','zoom'] };
+let prefs = { ...DEFAULTS };
+try {
+  const s = JSON.parse(localStorage.getItem('menuPrefs'));
+  if (s) prefs = { layout: s.layout === 'row' ? 'row' : 'grid', names: !!s.names, quick: [...new Set(s.quick)].filter(id => ACTIONS[id]) };
+} catch {}
+const view = { device: 'phone', bar: 'bottom', open: true, editing: false };
+
+const $ = id => document.getElementById(id);
+const save = () => { try { localStorage.setItem('menuPrefs', JSON.stringify(prefs)); } catch {} };
+
+// Columns follow the sheet's real width. Hiding names frees room for one more.
+function columns(width) {
+  const named = Math.max(3, Math.min(5, Math.floor(width / 76)));
+  return prefs.names ? named : Math.min(named + 1, Math.floor(width / 52));
+}
+const capacity = cols => prefs.layout === 'grid' ? cols * 2 : cols;
+
+function quickHtml(ids, cols) {
+  if (!ids.length) return '';
+  const buttons = ids.map(id => {
+    const [name, ic] = ACTIONS[id];
+    return `<button data-run="${id}" aria-label="${name}" title="${name}"><span class="ico">${icon(ic)}</span>${prefs.names ? `<span class="name">${name}</span>` : ''}</button>`;
+  }).join('');
+  const html = `<div class="quick ${prefs.layout}" style="--cols:${cols}">${buttons}</div>`;
+  return prefs.layout === 'grid' ? `<div class="card">${html}</div>` : html;
+}
+const item = id => {
+  const [name, ic, tail] = ACTIONS[id];
+  return `<button class="item" data-run="${id}">${icon(ic)}${name}${tail ? `<em>${tail}</em>` : ''}</button>`;
+};
+const customizeItem = `<button class="item" data-act="edit">${icon('tune')}Customize menu</button>`;
+
+function editorHtml(cols) {
+  const max = capacity(cols);
+  const row = (id, i) => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}${i >= max ? ' <small style="color:#aaa">· in list</small>' : ''}</span>
+    <button data-act="up" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} up" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
+    <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === prefs.quick.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
+    <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
+  const others = Object.keys(ACTIONS).filter(id => !prefs.quick.includes(id));
+  return `<div class="card"><div class="opt">Layout<div class="seg">
+      <button data-act="layout" data-id="row" aria-pressed="${prefs.layout === 'row'}">Single row</button>
+      <button data-act="layout" data-id="grid" aria-pressed="${prefs.layout === 'grid'}">Grid</button></div></div>
+    <label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
+  <h2>Quick Actions · ${Math.min(prefs.quick.length, max)} of ${max}</h2>
+  <div class="card">${prefs.quick.map(row).join('') || '<div class="opt">None selected</div>'}</div>
+  <h2>Add</h2>
+  <div class="card">${others.map(id => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
+    <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${prefs.quick.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
+  <div class="card"><button class="item" data-act="reset">Reset to default</button></div>`;
+}
+
+function render() {
+  const device = $('device'), sheet = $('sheet'), top = view.bar === 'top';
+  device.className = `${view.device} ${view.bar}`;
+  sheet.hidden = !view.open;
+  $('scrim').hidden = !view.open;
+  $('handle').hidden = top;
+  const seg = (el, key, opts) => $(el).innerHTML = opts.map(([v, l]) => `<button data-view="${key}" data-id="${v}" aria-pressed="${view[key] === v}">${l}</button>`).join('');
+  seg('devSeg', 'device', [['phone', 'Phone'], ['tablet', 'Tablet']]);
+  seg('barSeg', 'bar', [['bottom', 'Bottom bar'], ['top', 'Top bar']]);
+  if (!view.open) return;
+
+  // The top address bar keeps today's menu, whatever the preferences say.
+  if (top) {
+    $('pinned').hidden = true;
+    $('scroll').innerHTML = `<div class="iconrow">${['forward','star','download','info','reload'].map(k => `<button aria-label="${k}">${icon(k)}</button>`).join('')}</div>
+      <div>${['newtab','incognito','groups','history','download','bookmarks','desktop','settings'].map(item).join('')}</div>`;
+    return;
+  }
+
+  const cols = columns(sheet.clientWidth - 40);
+  const pinned = $('pinned');
+  pinned.hidden = false;
+  if (view.editing) {
+    pinned.innerHTML = `<div class="head"><b>Customize menu</b><button class="done" data-act="done">Done</button></div>`;
+    $('scroll').innerHTML = editorHtml(cols);
+    return;
+  }
+  const shown = prefs.quick.slice(0, capacity(cols));
+  const header = prefs.layout === 'grid'
+    ? `<div class="site"><div class="logo">G</div><div><b>Google Search</b><small>www.google.com</small></div><button class="round" data-run="share" aria-label="Share">${icon('share')}</button></div>`
+    : `<div class="card urlcard"><p>https://duck.ai/share/7c0ac22c-3bbe-44c1-915b-fac05313b12e</p><div>${['copy','share','qr','reload'].map(k => `<button aria-label="${k}">${icon(k)}</button>`).join('')}</div></div>`;
+  // On short screens the grid scrolls with the list so the items are never squeezed out.
+  const roomy = device.clientHeight >= 640;
+  const quick = quickHtml(shown, cols);
+  pinned.innerHTML = header + (roomy ? quick : '');
+  // An action shown as a Quick Action is left out of the list.
+  const rest = Object.keys(ACTIONS).filter(id => !shown.includes(id) && !(prefs.layout === 'row' && (id === 'copy' || id === 'share')) && !(prefs.layout === 'grid' && id === 'share'));
+  $('scroll').innerHTML = `${roomy ? '' : quick}<div class="card">${rest.map(item).join('')}</div>
+    <div class="card"><button class="item">${icon('history')}Clear Browsing History<em>›</em></button>${customizeItem}</div>`;
+}
+
+let toastTimer;
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, 1400);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (e.target.id === 'scrim') { view.open = view.editing = false; return render(); }
+  if (!b) return;
+  if (b.id === 'dots') { view.open = !view.open; view.editing = false; return render(); }
+  const { act, id, run } = b.dataset;
+  if (b.dataset.view) { view[b.dataset.view] = id; view.editing = false; view.open = true; return render(); }
+  if (run) return toast(ACTIONS[run][0]);
+  if (!act) return;
+  const q = prefs.quick, i = q.indexOf(id), y = $('scroll').scrollTop;
+  if (act === 'edit') view.editing = true;
+  if (act === 'done') view.editing = false;
+  if (act === 'layout') prefs.layout = id;
+  if (act === 'add') q.push(id);
+  if (act === 'remove') q.splice(i, 1);
+  if (act === 'up') [q[i - 1], q[i]] = [q[i], q[i - 1]];
+  if (act === 'down') [q[i + 1], q[i]] = [q[i], q[i + 1]];
+  if (act === 'reset') prefs = { ...DEFAULTS, quick: [...DEFAULTS.quick] };
+  save(); render();
+  $('scroll').scrollTop = act === 'edit' || act === 'done' ? 0 : y;
+});
+document.addEventListener('change', e => {
+  if (e.target.id !== 'names') return;
+  prefs.names = e.target.checked; save(); render();
+});
+addEventListener('resize', render);
+$('dots').innerHTML = icon('more');
+render();
+</script>
+</body>
+</html>
