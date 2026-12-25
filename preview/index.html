@@ -51,7 +51,7 @@
   .quick button { flex: 0 0 calc(100% / var(--cols)); display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 48px; justify-content: center; min-width: 0; }
   .quick span.name { font-size: 12px; color: #bbb; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
   .quick.row .ico { width: 56px; max-width: 100%; height: 52px; border-radius: 17px; background: #2d2d30; display: grid; place-items: center; }
-  .quick.grid { padding: 14px 4px; row-gap: 18px; }
+  .quick.grid { justify-content: flex-start; padding: 14px 4px; row-gap: 18px; }
 
   .item { width: 100%; display: flex; align-items: center; gap: 16px; padding: 0 20px; min-height: 56px; text-align: left; font-size: 16px; }
   .item em { margin-left: auto; font-style: normal; color: #aaa; font-size: 14px; }
@@ -59,11 +59,14 @@
   .iconrow { display: flex; justify-content: space-around; padding: 4px 8px 8px; border-bottom: 1px solid #555; }
   .iconrow button { width: 48px; height: 40px; display: grid; place-items: center; }
 
-  .notice { flex: none; background: #8ab4f826; border: 1px solid #8ab4f866; border-radius: 16px; padding: 12px 16px; font-size: 14px; line-height: 1.4; }
+  .notice { flex: none; padding: 0 4px; font: 13px/1.45 Georgia, 'Noto Serif', serif; color: #bbb; }
+  .notice b { color: #eee; }
+  .notice.enter { animation: drop .45s ease-out both; }
+  @keyframes drop { from { opacity: 0; translate: 0 -12px; } }
   .slot { display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); min-height: 56px; margin: 6px 8px; padding: 6px 10px; text-align: left; border: 2px dashed #8ab4f8; border-radius: 16px; background: #8ab4f81f; color: #8ab4f8; animation: pulse 1.2s ease-in-out 3; }
   .slot small { display: block; color: #bbb; font-size: 12px; }
   @keyframes pulse { 50% { background: #8ab4f855; } }
-  @media (prefers-reduced-motion: reduce) { .slot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .slot, .notice.enter { animation: none; } }
   h2 { font-size: 13px; color: #aaa; font-weight: 500; margin: 0 4px -6px; }
   .head { display: flex; justify-content: space-between; align-items: center; }
   .head b { font-size: 18px; }
@@ -76,6 +79,10 @@
   .layouts button { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: #fff; }
   .layouts button[aria-pressed="true"] { background: #3f3f45; }
   .layouts svg { width: 24px; height: 24px; stroke-width: 2.2; }
+  select { font: inherit; font-size: 14px; color: inherit; appearance: none; border: 0; border-radius: 12px; height: 40px; line-height: 20px; padding: 10px 28px 10px 8px; max-width: 60%; text-align: right; text-align-last: right; cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eee' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center / 18px no-repeat; }
+  option { background: #2d2d30; }
+  select:focus-visible { outline: 2px solid #8ab4f8; }
   input[type=checkbox] { width: 22px; height: 22px; accent-color: #8ab4f8; }
   #toast { position: absolute; left: 50%; translate: -50% 0; top: 24px; background: #eee; color: #111; padding: 8px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; z-index: 2; }
 </style>
@@ -144,12 +151,12 @@ const ACTIONS = {
 };
 const PICKS = ['bookmarks','history','download','settings','desktop','translate','find','zoom'];
 // Each layout keeps its own picks, so editing one never changes the other.
-const defaults = () => ({ layout: 'grid', names: true, row: [...PICKS], grid: [...PICKS] });
+const defaults = () => ({ layout: 'grid', names: true, row: [...PICKS], grid: [...PICKS], top: 'share' });
 const clean = ids => [...new Set(ids)].filter(id => ACTIONS[id]);
 let prefs = defaults();
 try {
   const s = JSON.parse(localStorage.getItem('menuPrefs'));
-  if (s) prefs = { layout: s.layout === 'row' ? 'row' : 'grid', names: !!s.names, row: clean(s.row ?? s.quick), grid: clean(s.grid ?? s.quick) };
+  if (s) prefs = { layout: s.layout === 'row' ? 'row' : 'grid', names: !!s.names, row: clean(s.row ?? s.quick), grid: clean(s.grid ?? s.quick), top: ACTIONS[s.top] ? s.top : 'share' };
 } catch {}
 const view = { device: 'phone', bar: 'bottom', open: true, editing: false, dropped: [] };
 
@@ -163,8 +170,11 @@ function columns(width) {
 }
 const capacity = cols => prefs.layout === 'grid' ? cols * 2 : cols;
 const sheetColumns = () => columns($('sheet').clientWidth - 40);
+// Grid's top right button holds one action, so that action can't also be a Quick Action.
+const onTop = id => prefs.layout === 'grid' && id === prefs.top;
+const picks = () => prefs[prefs.layout].filter(id => !onTop(id));
 // Save only what is on screen, so a hidden pick can never appear by itself later.
-const keepShown = () => prefs[prefs.layout] = prefs[prefs.layout].slice(0, capacity(sheetColumns()));
+const keepShown = () => prefs[prefs.layout] = picks().slice(0, capacity(sheetColumns()));
 
 function quickHtml(ids, cols) {
   if (!ids.length) return '';
@@ -184,23 +194,27 @@ const customizeItem = `<button class="item" data-act="edit">${icon('tune')}Custo
 function editorHtml(cols) {
   const max = capacity(cols);
   // Only what the menu will display is listed as selected. Everything else is under Add.
-  const selected = prefs[prefs.layout].slice(0, max);
+  const selected = picks().slice(0, max);
   const free = max - selected.length;
   const notice = !prefs.names
-    ? `With names hidden you can have ${max} Quick Actions.${free ? ` ${free === 1 ? '1 spot is' : `${free} spots are`} free: add from below, or leave empty.` : ''}`
-    : view.dropped.length ? `With names shown the limit is ${max}. Moved back to the list: ${view.dropped.map(id => ACTIONS[id][0]).join(', ')}.` : '';
+    ? `With names hidden you can have <b>${max}</b> Quick Actions.${free ? ` <b>${free}</b> ${free === 1 ? 'spot is' : 'spots are'} free: add from below, or leave empty.` : ''}`
+    : view.dropped.length ? `With names shown the limit is <b>${max}</b>. Moved back to the list: ${view.dropped.map(id => ACTIONS[id][0]).join(', ')}.` : '';
   const row = (id, i) => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="up" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} up" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
     <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === selected.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
     <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
-  const others = Object.keys(ACTIONS).filter(id => !selected.includes(id));
+  const others = Object.keys(ACTIONS).filter(id => !selected.includes(id) && !onTop(id));
+  // Animate only when the note first appears, not on every redraw.
+  const enter = notice && !view.noted;
+  view.noted = !!notice;
   return `<div class="card"><label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
-  <p class="notice" role="status" ${notice ? '' : 'hidden'}>${notice}</p>
+  <p class="notice${enter ? ' enter' : ''}" role="status" ${notice ? '' : 'hidden'}><b>NOTE:</b> ${notice}</p>
   <h2>Quick Actions · ${selected.length} of ${max}</h2>
   <div class="card">${selected.map(row).join('')}${Array.from({ length: free }, (_, n) => `<button class="slot" data-act="slot">${icon('plus')}<span>Empty slot ${selected.length + n + 1}<small>Tap to choose an action</small></span></button>`).join('')}</div>
   <h2 id="addHead">Add${selected.length >= max ? ' · remove one first' : ''}</h2>
   <div class="card">${others.map(id => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${selected.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
+  <div class="card" ${prefs.layout === 'grid' ? '' : 'hidden'}><label class="opt">Top right button<select id="topAction">${Object.keys(ACTIONS).map(id => `<option value="${id}" ${id === prefs.top ? 'selected' : ''}>${ACTIONS[id][0]}</option>`).join('')}</select></label></div>
   <div class="card"><button class="item" data-act="reset">Reset to default</button></div>`;
 }
 
@@ -223,6 +237,7 @@ function render() {
     return;
   }
 
+  if (!view.editing) view.noted = false;
   const cols = columns(sheet.clientWidth - 40);
   const pinned = $('pinned');
   pinned.hidden = false;
@@ -234,16 +249,17 @@ function render() {
     $('scroll').innerHTML = editorHtml(cols);
     return;
   }
-  const shown = prefs[prefs.layout].slice(0, capacity(cols));
+  const shown = picks().slice(0, capacity(cols));
+  const [topName, topIcon] = ACTIONS[prefs.top];
   const header = prefs.layout === 'grid'
-    ? `<div class="site"><div class="logo">G</div><div><b>Google Search</b><small>www.google.com</small></div><button class="round" data-run="share" aria-label="Share">${icon('share')}</button></div>`
+    ? `<div class="site"><div class="logo">G</div><div><b>Google Search</b><small>www.google.com</small></div><button class="round" data-run="${prefs.top}" aria-label="${topName}" title="${topName}">${icon(topIcon)}</button></div>`
     : `<div class="card urlcard"><p>https://duck.ai/share/7c0ac22c-3bbe-44c1-915b-fac05313b12e</p><div>${['copy','share','qr','reload'].map(k => `<button aria-label="${k}">${icon(k)}</button>`).join('')}</div></div>`;
   // On short screens the grid scrolls with the list so the items are never squeezed out.
   const roomy = device.clientHeight >= 640;
   const quick = quickHtml(shown, cols);
   pinned.innerHTML = header + (roomy ? quick : '');
   // An action shown as a Quick Action is left out of the list.
-  const rest = Object.keys(ACTIONS).filter(id => !shown.includes(id) && !(prefs.layout === 'row' && (id === 'copy' || id === 'share')) && !(prefs.layout === 'grid' && id === 'share'));
+  const rest = Object.keys(ACTIONS).filter(id => !shown.includes(id) && !(prefs.layout === 'row' && (id === 'copy' || id === 'share')) && !onTop(id));
   $('scroll').innerHTML = `${roomy ? '' : quick}<div class="card">${rest.map(item).join('')}</div>
     <div class="card"><button class="item">${icon('history')}Clear Browsing History<em>›</em></button>${customizeItem}</div>`;
 }
@@ -285,6 +301,16 @@ document.addEventListener('click', e => {
   $('scroll').scrollTop = act === 'edit' || act === 'done' ? 0 : y;
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'topAction') {
+    keepShown();
+    prefs.top = e.target.value;
+    keepShown();
+    view.dropped = [];
+    const y = $('scroll').scrollTop;
+    save(); render();
+    $('scroll').scrollTop = y;
+    return;
+  }
   if (e.target.id !== 'names') return;
   const before = [...keepShown()];
   prefs.names = e.target.checked;
