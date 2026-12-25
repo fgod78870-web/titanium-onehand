@@ -28,12 +28,59 @@
   #dots svg { stroke-width: 3; }
 
   #scrim { position: absolute; inset: 0; background: #0006; }
-  #sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: auto; max-width: 480px; max-height: 88%; background: #27272a; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; padding: 0 16px; }
+  #sheet { position: absolute; left: 0; right: 0; bottom: 0; margin: auto; max-width: 480px; max-height: 65%; background: #27272a; border-radius: 28px 28px 0 0; display: flex; flex-direction: column; padding: 0 16px; }
   #device.top #sheet { left: auto; top: 48px; bottom: auto; right: 8px; width: 270px; max-height: calc(100% - 64px); border-radius: 8px; padding: 8px 0; margin: 0; background: #2b2b2e; box-shadow: 0 6px 24px #000a; }
   [hidden] { display: none !important; }
+  /* Bottom sheet: drag anywhere. Up expands, then scrolls; down at the top of the list collapses or closes. */
+  #device.bottom #sheet { user-select: none; }
+  #device.bottom #handle, #device.bottom #pinned { touch-action: none; cursor: grab; user-select: none; }
+  #device.bottom #handle { position: relative; }
+  #handle::before { content: ''; position: absolute; inset: -9px -40px; }
+  #device.bottom #sheet { transition: translate .2s, height .2s; }
+  #device.bottom #sheet.expanded { height: 97%; max-height: 97%; }
+  #device.bottom #sheet.dragging { transition: none; cursor: grabbing; }
+  /* Settings pages, including Customize menu, cover the browser. */
+  #page { position: absolute; inset: 0; z-index: 1; background: #1c1c1e; display: flex; flex-direction: column; overflow-y: auto; }
+  #page header { position: sticky; top: 0; z-index: 1; flex: none; background: #1c1c1e; display: flex; align-items: center; gap: 8px; padding: 8px; font-size: 20px; }
+  #page header button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
+  #page .item { flex: none; }
+  #page .item input { margin-left: auto; width: 20px; height: 20px; accent-color: #8ab4f8; }
+  /* Settings and Address bar, matched to Chromium screenshots. */
+  #page.chrome { background: #292a2f; color: #e3e2e9; font-family: Roboto, system-ui, sans-serif; }
+  .chrome header { background: #292a2f !important; min-height: 56px; padding: 0 8px !important; font-size: 22px !important; }
+  .chrome header .help { margin-left: auto; }
+  .chrome .body { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0 16px 16px; }
+  .chrome h3 { font-size: 14px; font-weight: 500; color: #c6c6ce; padding: 0 16px; margin: 30px 0 18px; }
+  .chrome .group { display: flex; flex-direction: column; gap: 2px; flex: none; border-radius: 16px; overflow: hidden; }
+  #page.chrome .item { flex: none; min-height: 54px; gap: 20px; padding: 8px 16px; background: #38393e; border-radius: 4px; }
+  .chrome .item small { display: block; font-size: 14px; color: #c6c6ce; }
+  .chrome .two { min-height: 66px !important; }
+  .chrome .search { display: flex; align-items: center; gap: 20px; flex: none; width: 100%; height: 48px; margin-top: 4px; padding: 0 16px; border-radius: 99px; background: #38393e; font-size: 16px; text-align: left; }
+  .chrome .art { flex: none; height: 212px; border-radius: 16px; background: #38393e; display: grid; place-items: center; }
+  .chrome .art svg { width: 90px; height: 104px; stroke: none; }
+  .chrome .hint { font-size: 14px; line-height: 17px; color: #c6c6ce; padding: 24px 16px; }
+  #page.chrome .radio { min-height: 66px; padding: 8px 22px; gap: 22px; }
+  #page.chrome .radio input { margin: 0; width: 20px; height: 20px; flex: none; appearance: none; border: 2px solid #c6c6ce; border-radius: 50%; }
+  #page.chrome .radio input:checked { border-color: #b0c6ff; background: radial-gradient(#b0c6ff 0 5px, transparent 5.5px); }
+  .chrome .last { margin-top: auto; padding-top: 16px; }
+  /* Customize menu: same surfaces and grouped rows; icons, layout toggle and checkbox are unchanged. */
+  .chrome .editor .card { display: flex; flex-direction: column; gap: 2px; border-radius: 16px; overflow: hidden; background: none; }
+  .chrome .editor .edit, .chrome .editor .opt { flex: none; min-height: 54px; background: #38393e; border-radius: 4px; }
+  .chrome .editor .slot { flex: none; margin: 0; width: 100%; border-radius: 4px; }
+  /* The first and last row draw the group's own curve, so dashed empty slots aren't cut off at the corners. */
+  .chrome .editor .card > :first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+  .chrome .editor .card > :last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+  .chrome .editor .edit.lifted { border-radius: 16px; }
+  .chrome .editor button.opt { width: 100%; min-height: 66px; text-align: left; }
+  .chrome .editor .opt small { display: block; font-size: 14px; color: #c6c6ce; }
+  .chrome .editor h2 { font-size: 14px; color: #c6c6ce; margin: 12px 16px 0; }
+  .editor { flex: none; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 480px; margin: 0 auto; padding: 4px 16px 16px; }
+  .editor .card { background: #27272a; }
   #handle { width: 44px; height: 5px; background: #aaa; border-radius: 9px; margin: 9px auto; flex: none; }
   #pinned { flex: none; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
   #scroll { overflow-y: auto; min-height: 72px; padding-bottom: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+  /* Scrollbar sits on the sheet's right edge; the matching padding keeps the cards where they were. */
+  #device.bottom #scroll { margin-right: -16px; padding-right: 16px; }
   .card { background: #1c1c1e; border-radius: 24px; flex: none; }
 
   .site { display: flex; align-items: center; gap: 14px; }
@@ -59,7 +106,7 @@
   .iconrow { display: flex; justify-content: space-around; padding: 4px 8px 8px; border-bottom: 1px solid #555; }
   .iconrow button { width: 48px; height: 40px; display: grid; place-items: center; }
 
-  .notice { flex: none; padding: 0 4px; font: 13px/1.45 Georgia, 'Noto Serif', serif; color: #bbb; }
+  .notice { flex: none; padding: 0 16px; font: 13px/1.45 Georgia, 'Noto Serif', serif; color: #bbb; }
   .notice b { color: #eee; }
   .notice.enter { animation: drop .45s ease-out both; }
   @keyframes drop { from { opacity: 0; translate: 0 -12px; } }
@@ -68,23 +115,23 @@
   @keyframes pulse { 50% { background: #8ab4f855; } }
   @media (prefers-reduced-motion: reduce) { .slot, .notice.enter { animation: none; } }
   h2 { font-size: 13px; color: #aaa; font-weight: 500; margin: 0 4px -6px; }
-  .head { display: flex; justify-content: space-between; align-items: center; }
-  .head b { font-size: 18px; }
-  .done { background: #8ab4f8; color: #111; padding: 7px 18px; border-radius: 99px; font-weight: 500; }
   .edit { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px 0 18px; }
   .edit span:nth-child(2) { flex: 1; }
   .edit button { min-width: 40px; height: 40px; }
   .opt { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 20px; }
-  .layouts { align-self: center; display: flex; gap: 4px; padding: 4px; border-radius: 17px; background: #1c1c1e; }
+  .layouts { align-self: center; display: flex; gap: 4px; padding: 4px; border-radius: 17px; background: #27272a; }
   .layouts button { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; color: #fff; }
   .layouts button[aria-pressed="true"] { background: #3f3f45; }
   .layouts svg { width: 24px; height: 24px; stroke-width: 2.2; }
-  select { font: inherit; font-size: 14px; color: inherit; appearance: none; border: 0; border-radius: 12px; height: 40px; line-height: 20px; padding: 10px 28px 10px 8px; max-width: 60%; text-align: right; text-align-last: right; cursor: pointer;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23eee' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right center / 18px no-repeat; }
-  option { background: #2d2d30; }
-  select:focus-visible { outline: 2px solid #8ab4f8; }
-  input[type=checkbox] { width: 22px; height: 22px; accent-color: #8ab4f8; }
-  #toast { position: absolute; left: 50%; translate: -50% 0; top: 24px; background: #eee; color: #111; padding: 8px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; z-index: 2; }
+  /* Material switch, as in Chromium's settings. */
+  input[type=checkbox] { appearance: none; position: relative; flex: none; width: 52px; height: 32px; border: 2px solid #8e918f; border-radius: 99px; background: #333537; cursor: pointer; transition: background .15s; }
+  input[type=checkbox]::before { content: ''; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: #8e918f; transition: .15s; }
+  input[type=checkbox]:checked { border-color: #b0c6ff; background: #b0c6ff; }
+  input[type=checkbox]:checked::before { top: 2px; left: 22px; width: 24px; height: 24px; background: #152e60; }
+  input[type=checkbox]:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+  .edit[data-pick] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+  .chrome .editor .edit.lifted { position: relative; z-index: 1; background: #4a4c53; box-shadow: 0 6px 16px #000a; cursor: grabbing; }
+  #toast { position: absolute; left: 50%; translate: -50% 0; top: 24px; background: #eee; color: #111; padding: 8px 16px; border-radius: 99px; font-size: 14px; white-space: nowrap; z-index: 4; }
 </style>
 </head>
 <body>
@@ -94,6 +141,7 @@
 </div>
 <div id="stage">
   <div id="device">
+    <div id="page" hidden></div>
     <div id="scrim" hidden></div>
     <div id="bar"><div id="url">google.com</div><button id="dots" aria-label="Open menu"></button></div>
     <div id="sheet" role="dialog" aria-label="Browser menu">
@@ -121,7 +169,6 @@ const P = {
   home: '<path d="M4 10 12 4l8 6v10H4z"/><path d="M9 16h6"/>',
   copy: '<rect x="3" y="3" width="13" height="13" rx="4"/><path d="M20 9c1 0 1 1 1 2v6c0 3-1 4-4 4h-6c-1 0-2 0-2-1"/>',
   ext: '<path d="M4 8h4C6 3 15 3 13 8h5v4c5-2 5 7 0 5v4H4v-4c4 1 4-5 0-4z"/>',
-  windows: '<rect x="3" y="8" width="13" height="12" rx="2"/><path d="M3 12h13M8 8V4h13v11h-5"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   dev: '<path d="m8 7-5 5 5 5m8-10 5 5-5 5"/>',
   share: '<circle cx="18" cy="5" r="2.500"/><circle cx="6" cy="12" r="2.500"/><circle cx="18" cy="19" r="2.500"/><path d="m8.500 11 7-4.500m-7 6.500 7 4.500"/>',
@@ -135,6 +182,8 @@ const P = {
   single: '<rect x="4" y="4" width="16" height="16" rx="4.5"/>',
   groupsquare: '<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',
   up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .700-1.500 1.200-1.500 2.400m0 3.500v.100"/>',
+  back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
 };
 const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
@@ -146,7 +195,7 @@ const ACTIONS = {
   download: ['Downloads', 'download'], settings: ['Settings', 'settings'], desktop: ['Desktop mode', 'desktop'],
   translate: ['Translate', 'translate'], find: ['Find in page', 'find'], zoom: ['Zoom', 'zoom'],
   home: ['Add to home', 'home'], copy: ['Copy link', 'copy'], share: ['Share', 'share'],
-  ext: ['Extensions', 'ext', '›'], windows: ['Window Management', 'windows', '›'],
+  ext: ['Extensions', 'ext', '›'],
   lock: ['Password Management', 'lock', '›'], dev: ['Devtools', 'dev'],
 };
 const PICKS = ['bookmarks','history','download','settings','desktop','translate','find','zoom'];
@@ -158,7 +207,7 @@ try {
   const s = JSON.parse(localStorage.getItem('menuPrefs'));
   if (s) prefs = { layout: s.layout === 'row' ? 'row' : 'grid', names: !!s.names, row: clean(s.row ?? s.quick), grid: clean(s.grid ?? s.quick), top: ACTIONS[s.top] ? s.top : 'share' };
 } catch {}
-const view = { device: 'phone', bar: 'bottom', open: true, editing: false, dropped: [] };
+const view = { device: 'phone', bar: 'bottom', open: true, page: null, dropped: [] };
 
 const $ = id => document.getElementById(id);
 const save = () => { try { localStorage.setItem('menuPrefs', JSON.stringify(prefs)); } catch {} };
@@ -169,7 +218,8 @@ function columns(width) {
   return prefs.names ? named : Math.min(named + 1, Math.floor(width / 52));
 }
 const capacity = cols => prefs.layout === 'grid' ? cols * 2 : cols;
-const sheetColumns = () => columns($('sheet').clientWidth - 40);
+// Worked out from the device, because the sheet is hidden while a settings page is open.
+const sheetColumns = () => columns(Math.min($('device').clientWidth, 480) - 40);
 // Grid's top right button holds one action, so that action can't also be a Quick Action.
 const onTop = id => prefs.layout === 'grid' && id === prefs.top;
 const picks = () => prefs[prefs.layout].filter(id => !onTop(id));
@@ -189,7 +239,35 @@ const item = id => {
   const [name, ic, tail] = ACTIONS[id];
   return `<button class="item" data-run="${id}">${icon(ic)}${name}${tail ? `<em>${tail}</em>` : ''}</button>`;
 };
-const customizeItem = `<button class="item" data-act="edit">${icon('tune')}Customize menu</button>`;
+
+// Settings > Address bar, as in Chromium. Customize menu sits at the bottom, for the bottom bar only.
+function pageHtml() {
+  const address = view.page === 'address';
+  const title = { settings: 'Settings', address: 'Address bar', customize: 'Customize menu', topButton: 'Top right button' }[view.page];
+  const head = `<header><button data-act="back" aria-label="Back">${icon('back')}</button>${title}</header>`;
+  const where = view.bar === 'top' ? 'Top' : 'Bottom';
+  if (view.page === 'topButton') return `${head}<div class="body"><div class="group">${Object.keys(ACTIONS).map(id => `<label class="item radio"><input type="radio" name="topAction" value="${id}" ${id === prefs.top ? 'checked' : ''}>${ACTIONS[id][0]}</label>`).join('')}</div></div>`;
+  if (view.page === 'customize') return `${head}<div class="editor">
+    <div class="layouts" role="group" aria-label="Layout">
+      <button data-act="layout" data-id="row" aria-label="Single row" title="Single row" aria-pressed="${prefs.layout === 'row'}">${icon('single')}</button>
+      <button data-act="layout" data-id="grid" aria-label="Grid" title="Grid" aria-pressed="${prefs.layout === 'grid'}">${icon('groupsquare')}</button></div>
+    ${editorHtml(sheetColumns())}</div>`;
+  // The two pages below copy Chromium's layout, including a help button.
+  const top = `<header><button data-act="back" aria-label="Back">${icon('back')}</button>${title}<button class="help" aria-label="Help">${icon('help')}</button></header>`;
+  const row = (name, sub, attrs = '') => `<button class="item${sub ? ' two' : ''}" ${attrs}><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  if (!address) return `${top}<div class="body">
+    <button class="search">${icon('find')}Search settings</button>
+    <h3>Basics</h3><div class="group">${row('Search engine', 'DuckDuckGo')}${row('Address bar', where, 'data-act="address"')}${row('Privacy and security')}${row('Autofill and passwords')}</div>
+    <h3>Advanced</h3><div class="group">${row('Tabs and tab groups')}${row('Homepage', 'On')}${['Notifications', 'Appearance', 'Accessibility', 'Site settings'].map(n => row(n)).join('')}</div></div>`;
+  // Phone drawing with the bar on the chosen side.
+  const flip = view.bar === 'top' ? ' transform="rotate(180 45 52)"' : '';
+  return `${top}<div class="body">
+    <div class="art"><svg viewBox="0 0 90 104" aria-hidden="true"><rect y="48" width="90" height="56" rx="28" style="fill:#152e60"/>
+      <g${flip}><rect x="22.500" y="1" width="45" height="92" rx="3" style="fill:#152e60;stroke:#b0c6ff;stroke-width:2"/><path d="M23 83h44v8q0 2-2 2H25q-2 0-2-2z" style="fill:#b0c6ff"/><rect x="30" y="86" width="30" height="4" rx="2" style="fill:#152e60"/></g></svg></div>
+    <p class="hint">You can also touch and hold the address bar to change the position.</p>
+    <div class="group">${['top', 'bottom'].map(v => `<label class="item radio"><input type="radio" name="position" value="${v}" ${view.bar === v ? 'checked' : ''}>${v === 'top' ? 'Top' : 'Bottom'}</label>`).join('')}</div>
+    ${view.bar === 'bottom' ? `<div class="last"><div class="group"><button class="item" data-act="edit">${icon('tune')}Customize menu</button></div></div>` : ''}</div>`;
+}
 
 function editorHtml(cols) {
   const max = capacity(cols);
@@ -199,7 +277,7 @@ function editorHtml(cols) {
   const notice = !prefs.names
     ? `With names hidden you can have <b>${max}</b> Quick Actions.${free ? ` <b>${free}</b> ${free === 1 ? 'spot is' : 'spots are'} free: add from below, or leave empty.` : ''}`
     : view.dropped.length ? `With names shown the limit is <b>${max}</b>. Moved back to the list: ${view.dropped.map(id => ACTIONS[id][0]).join(', ')}.` : '';
-  const row = (id, i) => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
+  const row = (id, i) => `<div class="edit" data-pick="${id}">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="up" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} up" ${i === 0 ? 'disabled' : ''}>${icon('up')}</button>
     <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === selected.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
     <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
@@ -214,14 +292,19 @@ function editorHtml(cols) {
   <h2 id="addHead">Add${selected.length >= max ? ' · remove one first' : ''}</h2>
   <div class="card">${others.map(id => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${selected.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
-  <div class="card" ${prefs.layout === 'grid' ? '' : 'hidden'}><label class="opt">Top right button<select id="topAction">${Object.keys(ACTIONS).map(id => `<option value="${id}" ${id === prefs.top ? 'selected' : ''}>${ACTIONS[id][0]}</option>`).join('')}</select></label></div>
+  <div class="card" ${prefs.layout === 'grid' ? '' : 'hidden'}><button class="opt" data-act="topPage"><span>Top right button<small>${ACTIONS[prefs.top][0]}</small></span></button></div>
   <div class="card"><button class="item" data-act="reset">Reset to default</button></div>`;
 }
 
 function render() {
   const device = $('device'), sheet = $('sheet'), top = view.bar === 'top';
-  device.className = `${view.device} ${view.bar}`;
+  device.className = `${view.device} ${view.bar}${view.page ? ' paged' : ''}`;
+  $('page').hidden = !view.page;
+  if (view.page !== 'customize') view.noted = false;
+  $('page').className = 'chrome';
+  $('page').innerHTML = view.page ? pageHtml() : '';
   sheet.hidden = !view.open;
+  if (!view.open || top) sheet.classList.remove('expanded');
   $('scrim').hidden = !view.open;
   $('handle').hidden = top;
   const seg = (el, key, opts) => $(el).innerHTML = opts.map(([v, l]) => `<button data-view="${key}" data-id="${v}" aria-pressed="${view[key] === v}">${l}</button>`).join('');
@@ -237,18 +320,9 @@ function render() {
     return;
   }
 
-  if (!view.editing) view.noted = false;
   const cols = columns(sheet.clientWidth - 40);
   const pinned = $('pinned');
   pinned.hidden = false;
-  if (view.editing) {
-    pinned.innerHTML = `<div class="head"><b>Customize menu</b><button class="done" data-act="done">Done</button></div>
-      <div class="layouts" role="group" aria-label="Layout">
-        <button data-act="layout" data-id="row" aria-label="Single row" title="Single row" aria-pressed="${prefs.layout === 'row'}">${icon('single')}</button>
-        <button data-act="layout" data-id="grid" aria-label="Grid" title="Grid" aria-pressed="${prefs.layout === 'grid'}">${icon('groupsquare')}</button></div>`;
-    $('scroll').innerHTML = editorHtml(cols);
-    return;
-  }
   const shown = picks().slice(0, capacity(cols));
   const [topName, topIcon] = ACTIONS[prefs.top];
   const header = prefs.layout === 'grid'
@@ -261,7 +335,7 @@ function render() {
   // An action shown as a Quick Action is left out of the list.
   const rest = Object.keys(ACTIONS).filter(id => !shown.includes(id) && !(prefs.layout === 'row' && (id === 'copy' || id === 'share')) && !onTop(id));
   $('scroll').innerHTML = `${roomy ? '' : quick}<div class="card">${rest.map(item).join('')}</div>
-    <div class="card"><button class="item">${icon('history')}Clear Browsing History<em>›</em></button>${customizeItem}</div>`;
+    <div class="card"><button class="item">${icon('history')}Clear Browsing History<em>›</em></button></div>`;
 }
 
 let toastTimer;
@@ -274,23 +348,26 @@ function toast(text) {
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (e.target.id === 'scrim') { view.open = view.editing = false; return render(); }
+  if (e.target.id === 'scrim') { view.open = false; return render(); }
   if (!b) return;
-  if (b.id === 'dots') { view.open = !view.open; view.editing = false; return render(); }
+  if (b.id === 'dots') { view.open = !view.open; return render(); }
   const { act, id, run } = b.dataset;
-  if (b.dataset.view) { view[b.dataset.view] = id; view.editing = false; view.open = true; return render(); }
+  if (b.dataset.view) { view[b.dataset.view] = id; view.page = null; view.open = true; return render(); }
+  if (run === 'settings') { view.page = 'settings'; view.open = false; return render(); }
   if (run) return toast(ACTIONS[run][0]);
   if (!act) return;
+  if (act === 'back') { view.page = { topButton: 'customize', customize: 'address', address: 'settings' }[view.page] ?? null; render(); $('page').scrollTop = 0; return; }
+  if (act === 'address') { view.page = 'address'; return render(); }
   if (['add', 'remove', 'up', 'down'].includes(act)) keepShown();
   if (act !== 'up' && act !== 'down') view.dropped = [];
-  const q = prefs[prefs.layout], i = q.indexOf(id), y = $('scroll').scrollTop;
+  const q = prefs[prefs.layout], i = q.indexOf(id), y = $('page').scrollTop;
   // An empty slot takes the user to the Add list; nothing is picked for them.
   if (act === 'slot') {
     $('addHead').scrollIntoView({ behavior: 'smooth' });
     return document.querySelector('[data-act=add]')?.focus({ preventScroll: true });
   }
-  if (act === 'edit') view.editing = true;
-  if (act === 'done') view.editing = false;
+  if (act === 'edit') view.page = 'customize';
+  if (act === 'topPage') { view.page = 'topButton'; render(); $('page').scrollTop = 0; return; }
   if (act === 'layout') prefs.layout = id;
   if (act === 'add') q.push(id);
   if (act === 'remove') q.splice(i, 1);
@@ -298,27 +375,117 @@ document.addEventListener('click', e => {
   if (act === 'down') [q[i + 1], q[i]] = [q[i], q[i + 1]];
   if (act === 'reset') prefs = defaults();
   save(); render();
-  $('scroll').scrollTop = act === 'edit' || act === 'done' ? 0 : y;
+  $('page').scrollTop = act === 'edit' ? 0 : y;
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'topAction') {
+  if (e.target.name === 'position') { view.bar = e.target.value; return render(); }
+  if (e.target.name === 'topAction') {
     keepShown();
     prefs.top = e.target.value;
     keepShown();
     view.dropped = [];
-    const y = $('scroll').scrollTop;
+    const y = $('page').scrollTop;
     save(); render();
-    $('scroll').scrollTop = y;
+    $('page').scrollTop = y;
     return;
   }
   if (e.target.id !== 'names') return;
   const before = [...keepShown()];
   prefs.names = e.target.checked;
   view.dropped = before.filter(id => !keepShown().includes(id));
-  const y = $('scroll').scrollTop;
+  const y = $('page').scrollTop;
   save(); render();
-  $('scroll').scrollTop = y;
+  $('page').scrollTop = y;
 });
+// Drag to expand, collapse or close the bottom sheet. On the list, scrolling takes over when it should.
+let drag, dragged = false;
+$('sheet').addEventListener('pointerdown', e => {
+  dragged = false;
+  if (view.bar !== 'bottom' || e.button || !e.isPrimary || e.target.closest('input')) return;
+  drag = { y: e.clientY, h: $('sheet').offsetHeight, dy: 0, list: !!e.target.closest('#scroll'), top: $('scroll').scrollTop, touch: e.pointerType === 'touch', mode: null };
+});
+addEventListener('pointermove', e => {
+  if (!drag) return;
+  const sheet = $('sheet');
+  drag.dy = e.clientY - drag.y;
+  if (!drag.mode) {
+    if (!drag.dy) return;
+    const moveSheet = !drag.list || (drag.dy < 0 ? !sheet.classList.contains('expanded') : drag.top <= 0);
+    drag.mode = moveSheet ? 'sheet' : 'list';
+    // A finger scrolls the list natively; a mouse needs it done here.
+    if (!moveSheet && drag.touch) return void (drag = null);
+  }
+  if (!dragged && Math.abs(drag.dy) < 6) return;
+  dragged = true;
+  if (drag.mode === 'list') return void ($('scroll').scrollTop = drag.top - drag.dy);
+  sheet.classList.add('dragging');
+  const max = $('device').clientHeight * .97;
+  if (drag.dy < 0) { sheet.style.height = `${Math.min(max, drag.h - drag.dy)}px`; sheet.style.maxHeight = `${max}px`; sheet.style.translate = ''; }
+  else { sheet.style.height = `${drag.h}px`; sheet.style.maxHeight = `${max}px`; sheet.style.translate = `0 ${drag.dy}px`; }
+});
+function endDrag(e) {
+  if (!drag) return;
+  const sheet = $('sheet'), { dy, h, mode } = drag;
+  drag = null;
+  sheet.classList.remove('dragging');
+  sheet.style.height = sheet.style.maxHeight = sheet.style.translate = '';
+  if (!dragged || mode !== 'sheet' || e.type === 'pointercancel') return;
+  if (dy < -40) sheet.classList.add('expanded');
+  else if (dy > h * .3 || (dy > 40 && !sheet.classList.contains('expanded'))) { view.open = false; render(); }
+  else if (dy > 40) sheet.classList.remove('expanded');
+}
+// Stops the browser from scrolling while a finger is moving the sheet.
+$('sheet').addEventListener('touchmove', e => { if (drag?.mode === 'sheet' && e.cancelable) e.preventDefault(); }, { passive: false });
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', endDrag);
+// A drag that started on a button must not also press it.
+addEventListener('click', e => { if (dragged && e.detail) { e.stopPropagation(); e.preventDefault(); } dragged = false; }, true);
+// Customize menu: touch and hold a Quick Action, then drag it to a new place. A quick swipe still scrolls.
+let hold;
+$('page').addEventListener('pointerdown', e => {
+  const row = e.target.closest('[data-pick]');
+  if (!row || hold || e.button || !e.isPrimary || e.target.closest('button')) return;
+  hold = { row, x: e.clientX, y: e.clientY, lifted: false };
+  hold.timer = setTimeout(() => {
+    hold.lifted = true; hold.top = row.offsetTop; hold.scroll = $('page').scrollTop;
+    row.classList.add('lifted');
+    navigator.vibrate?.(20);
+  }, 300);
+});
+addEventListener('pointermove', e => {
+  if (!hold) return;
+  if (!hold.lifted) {
+    if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) { clearTimeout(hold.timer); hold = null; }
+    return;
+  }
+  const { row } = hold, page = $('page'), box = page.getBoundingClientRect();
+  if (e.clientY > box.bottom - 48) page.scrollTop += 12;
+  else if (e.clientY < box.top + 104) page.scrollTop -= 12;
+  // The neighbours move around the held row, so the finger never loses it.
+  const list = row.parentNode, picked = el => el?.dataset.pick;
+  const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+  while (picked(row.previousElementSibling) && e.clientY < mid(row.previousElementSibling)) list.insertBefore(row.previousElementSibling, row.nextSibling);
+  while (picked(row.nextElementSibling) && e.clientY > mid(row.nextElementSibling)) list.insertBefore(row.nextElementSibling, row);
+  row.style.translate = `0 ${e.clientY - hold.y + page.scrollTop - hold.scroll - (row.offsetTop - hold.top)}px`;
+});
+function endHold() {
+  if (!hold) return;
+  clearTimeout(hold.timer);
+  const { row, lifted } = hold;
+  hold = null;
+  if (!lifted || !row.isConnected) return;
+  const order = [...row.parentNode.querySelectorAll('[data-pick]')].map(el => el.dataset.pick);
+  keepShown();
+  prefs[prefs.layout] = order;
+  view.dropped = [];
+  const y = $('page').scrollTop;
+  save(); render();
+  $('page').scrollTop = y;
+}
+addEventListener('pointerup', endHold);
+addEventListener('pointercancel', endHold);
+$('page').addEventListener('touchmove', e => { if (hold?.lifted && e.cancelable) e.preventDefault(); }, { passive: false });
+$('page').addEventListener('contextmenu', e => { if (e.target.closest('[data-pick]')) e.preventDefault(); });
 addEventListener('resize', render);
 $('dots').innerHTML = icon('more');
 render();
