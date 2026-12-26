@@ -108,7 +108,7 @@
   .urlcard button { flex: none; width: 48px; height: 40px; border-radius: 12px; background: #2b2b2e; display: grid; place-items: center; }
 
   .quick { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 8px; }
-  .quick button { flex: 0 0 calc(100% / var(--cols)); display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 48px; justify-content: center; min-width: 0; }
+  .quick button { flex: 0 0 calc(100% / var(--cols)); display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 48px; justify-content: center; min-width: 0; }
   .quick span.name { font-size: 12px; color: #bbb; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
   .quick.row .ico { width: 56px; max-width: 100%; height: 52px; border-radius: 17px; background: #2d2d30; display: grid; place-items: center; }
   .quick.grid { justify-content: flex-start; padding: 14px 4px; row-gap: 18px; }
@@ -179,6 +179,7 @@ const P = {
   incognito: '<path d="M5 12c0-12 14-12 14 0l1 5c-2 5-14 5-16 0z"/><path d="M9 12v1m6-1v1"/>',
   groups: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.500 14v7m-3.500-3.500h7"/>',
   dark: '<path d="M20 15A9 9 0 1 1 9 4a7 7 0 0 0 11 11z"/>',
+  night: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" style="fill:currentColor"/>',
   home: '<path d="M4 10 12 4l8 6v10H4z"/><path d="M9 16h6"/>',
   copy: '<rect x="3" y="3" width="13" height="13" rx="4"/><path d="M20 9c1 0 1 1 1 2v6c0 3-1 4-4 4h-6c-1 0-2 0-2-1"/>',
   ext: '<path d="M4 8h4C6 3 15 3 13 8h5v4c5-2 5 7 0 5v4H4v-4c4 1 4-5 0-4z"/>',
@@ -205,12 +206,11 @@ const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
 // id: [name, icon, trailing text]
 const ACTIONS = {
   newtab: ['New Tab', 'newtab'], incognito: ['Open in Incognito', 'incognito'], groups: ['Tab groups', 'groups'],
-  dark: ['Dark Mode', 'dark', 'On'], bookmarks: ['Bookmarks', 'bookmarks'], history: ['History', 'history'],
-  download: ['Downloads', 'download'], settings: ['Settings', 'settings'], desktop: ['Desktop mode', 'desktop'],
-  translate: ['Translate', 'translate'], find: ['Find in page', 'find'], zoom: ['Zoom', 'zoom'],
-  home: ['Add to home', 'home'], copy: ['Copy link', 'copy'], share: ['Share', 'share'],
-  ext: ['Extensions', 'ext', '›'],
-  lock: ['Password Management', 'lock', '›'], dev: ['Devtools', 'dev'],
+  dark: ['Dark Mode', 'dark', 'On'], night: ['Night Mode', 'night', 'Off'], bookmarks: ['Bookmarks', 'bookmarks'],
+  history: ['History', 'history'], download: ['Downloads', 'download'], settings: ['Settings', 'settings'],
+  desktop: ['Desktop mode', 'desktop'], translate: ['Translate', 'translate'], find: ['Find in page', 'find'],
+  zoom: ['Zoom', 'zoom'], home: ['Add to home', 'home'], copy: ['Copy link', 'copy'], share: ['Share', 'share'],
+  ext: ['Extensions', 'ext', '›'], lock: ['Password Management', 'lock', '›'], dev: ['Devtools', 'dev'],
 };
 // Buttons on the Single row URL card that can be switched off. Reload always stays.
 const PAGE_ACTIONS = { copy: 'Copy link', share: 'Share', qr: 'QR code' };
