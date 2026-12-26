@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Three-dot menu preview</title>
 <style>
+  /* Chromium on Android draws its UI in Roboto. It ships with the preview so every device shows it. */
+  @font-face { font-family: Roboto; src: url(roboto.woff2) format('woff2'); font-weight: 100 900; font-display: swap; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Roboto, system-ui, sans-serif; background: #d9d9d9; color: #eee; height: 100dvh; display: flex; flex-direction: column; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
@@ -45,6 +47,7 @@
   #page header button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
   #page .item { flex: none; }
   #page .item input { margin-left: auto; width: 20px; height: 20px; accent-color: #8ab4f8; }
+  #page .item input[type=checkbox] { width: 52px; height: 32px; }
   /* Settings and Address bar, matched to Chromium screenshots. */
   #page.chrome { background: #292a2f; color: #e3e2e9; font-family: Roboto, system-ui, sans-serif; }
   .chrome header { background: #292a2f !important; min-height: 56px; padding: 0 8px !important; font-size: 22px !important; }
@@ -54,12 +57,15 @@
   .chrome .group { display: flex; flex-direction: column; gap: 2px; flex: none; border-radius: 16px; overflow: hidden; }
   #page.chrome .item { flex: none; min-height: 54px; gap: 20px; padding: 8px 16px; background: #38393e; border-radius: 4px; }
   .chrome .item small { display: block; font-size: 14px; color: #c6c6ce; }
-  .chrome .two { min-height: 66px !important; }
+  .chrome .two { min-height: 64px !important; }
+  .chrome .two svg { margin-left: auto; }
+  .chrome .editor button.opt:has(small) { min-height: 64px; }
   .chrome .search { display: flex; align-items: center; gap: 20px; flex: none; width: 100%; height: 48px; margin-top: 4px; padding: 0 16px; border-radius: 99px; background: #38393e; font-size: 16px; text-align: left; }
   .chrome .art { flex: none; height: 212px; border-radius: 16px; background: #38393e; display: grid; place-items: center; }
   .chrome .art svg { width: 90px; height: 104px; stroke: none; }
   .chrome .hint { font-size: 14px; line-height: 17px; color: #c6c6ce; padding: 24px 16px; }
-  #page.chrome .radio { min-height: 66px; padding: 8px 22px; gap: 22px; }
+  .chrome .hint.flush { padding: 8px 0 16px; }
+  #page.chrome .radio { min-height: 52px; padding: 8px 22px; gap: 22px; }
   #page.chrome .radio input { margin: 0; width: 20px; height: 20px; flex: none; appearance: none; border: 2px solid #c6c6ce; border-radius: 50%; }
   #page.chrome .radio input:checked { border-color: #b0c6ff; background: radial-gradient(#b0c6ff 0 5px, transparent 5.5px); }
   .chrome .last { margin-top: auto; padding-top: 16px; }
@@ -71,11 +77,12 @@
   .chrome .editor .card > :first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
   .chrome .editor .card > :last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
   .chrome .editor .edit.lifted { border-radius: 16px; }
-  .chrome .editor button.opt { width: 100%; min-height: 66px; text-align: left; }
+  .chrome .editor button.opt { width: 100%; min-height: 52px; text-align: left; }
   .chrome .editor .opt small { display: block; font-size: 14px; color: #c6c6ce; }
   .chrome .editor h2 { font-size: 14px; color: #c6c6ce; margin: 12px 16px 0; }
   .editor { flex: none; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 480px; margin: 0 auto; padding: 4px 16px 16px; }
   .editor .card { background: #27272a; }
+  #page.pan { user-select: none; -webkit-user-select: none; }
   #handle { width: 44px; height: 5px; background: #aaa; border-radius: 9px; margin: 9px auto; flex: none; }
   #pinned { flex: none; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
   #scroll { overflow-y: auto; min-height: 72px; padding-bottom: 14px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
@@ -89,10 +96,16 @@
   .site small { color: #aaa; }
   .round { width: 42px; height: 42px; border-radius: 50%; background: #1c1c1e; display: grid; place-items: center; }
   .site .round { margin-left: auto; }
+  .site .round svg { width: 20px; height: 20px; }
+  /* Share has two dots on the right and one on the left, so it is nudged to look centered. */
+  .site .round[data-run="share"] svg { translate: -1px 0; }
   .urlcard { padding: 12px 14px 10px; border-radius: 18px; }
   .urlcard p { font-size: 15px; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .urlcard div { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
-  .urlcard div button { width: 48px; height: 40px; border-radius: 12px; background: #2b2b2e; display: grid; place-items: center; }
+  .urlcard.compact { display: flex; align-items: center; gap: 10px; }
+  .urlcard.compact p { flex: 1; min-width: 0; }
+  .urlcard.compact div { margin: 0; }
+  .urlcard button { flex: none; width: 48px; height: 40px; border-radius: 12px; background: #2b2b2e; display: grid; place-items: center; }
 
   .quick { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 8px; }
   .quick button { flex: 0 0 calc(100% / var(--cols)); display: flex; flex-direction: column; align-items: center; gap: 7px; min-height: 48px; justify-content: center; min-width: 0; }
@@ -106,7 +119,7 @@
   .iconrow { display: flex; justify-content: space-around; padding: 4px 8px 8px; border-bottom: 1px solid #555; }
   .iconrow button { width: 48px; height: 40px; display: grid; place-items: center; }
 
-  .notice { flex: none; padding: 0 16px; font: 13px/1.45 Georgia, 'Noto Serif', serif; color: #bbb; }
+  .notice { flex: none; padding: 0 16px; font: 13px/1.45 Roboto, system-ui, sans-serif; color: #bbb; }
   .notice b { color: #eee; }
   .notice.enter { animation: drop .45s ease-out both; }
   @keyframes drop { from { opacity: 0; translate: 0 -12px; } }
@@ -181,6 +194,7 @@ const P = {
   tune: '<path d="M4 7h10m4 0h2M4 17h4m4 0h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   single: '<rect x="4" y="4" width="16" height="16" rx="4.5"/>',
   groupsquare: '<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',
+  chevron: '<path d="m9 6 6 6-6 6"/>',
   up: '<path d="m6 15 6-6 6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',
   help: '<circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .700-1.500 1.200-1.500 2.400m0 3.500v.100"/>',
   back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
@@ -198,14 +212,16 @@ const ACTIONS = {
   ext: ['Extensions', 'ext', '›'],
   lock: ['Password Management', 'lock', '›'], dev: ['Devtools', 'dev'],
 };
+// Buttons on the Single row URL card that can be switched off. Reload always stays.
+const PAGE_ACTIONS = { copy: 'Copy link', share: 'Share', qr: 'QR code' };
 const PICKS = ['bookmarks','history','download','settings','desktop','translate','find','zoom'];
 // Each layout keeps its own picks, so editing one never changes the other.
-const defaults = () => ({ layout: 'grid', names: true, row: [...PICKS], grid: [...PICKS], top: 'share' });
+const defaults = () => ({ layout: 'grid', names: true, row: [...PICKS], grid: [...PICKS], top: 'share', page: { copy: true, share: true, qr: true } });
 const clean = ids => [...new Set(ids)].filter(id => ACTIONS[id]);
 let prefs = defaults();
 try {
   const s = JSON.parse(localStorage.getItem('menuPrefs'));
-  if (s) prefs = { layout: s.layout === 'row' ? 'row' : 'grid', names: !!s.names, row: clean(s.row ?? s.quick), grid: clean(s.grid ?? s.quick), top: ACTIONS[s.top] ? s.top : 'share' };
+  if (s) prefs = { layout: s.layout === 'row' ? 'row' : 'grid', names: !!s.names, row: clean(s.row ?? s.quick), grid: clean(s.grid ?? s.quick), top: ACTIONS[s.top] ? s.top : 'share', page: { ...defaults().page, ...s.page } };
 } catch {}
 const view = { device: 'phone', bar: 'bottom', open: true, page: null, dropped: [] };
 
@@ -243,10 +259,11 @@ const item = id => {
 // Settings > Address bar, as in Chromium. Customize menu sits at the bottom, for the bottom bar only.
 function pageHtml() {
   const address = view.page === 'address';
-  const title = { settings: 'Settings', address: 'Address bar', customize: 'Customize menu', topButton: 'Top right button' }[view.page];
+  const title = { settings: 'Settings', address: 'Address bar', customize: 'Customize menu', topButton: 'Top right button', pageActions: 'Page actions' }[view.page];
   const head = `<header><button data-act="back" aria-label="Back">${icon('back')}</button>${title}</header>`;
   const where = view.bar === 'top' ? 'Top' : 'Bottom';
-  if (view.page === 'topButton') return `${head}<div class="body"><div class="group">${Object.keys(ACTIONS).map(id => `<label class="item radio"><input type="radio" name="topAction" value="${id}" ${id === prefs.top ? 'checked' : ''}>${ACTIONS[id][0]}</label>`).join('')}</div></div>`;
+  if (view.page === 'topButton') return `${head}<div class="body"><p class="hint flush">Sets the round button at the top right of the three-dot menu. Applies to the Grid layout with a bottom address bar.</p><div class="group">${Object.keys(ACTIONS).map(id => `<label class="item radio"><input type="radio" name="topAction" value="${id}" ${id === prefs.top ? 'checked' : ''}>${ACTIONS[id][0]}</label>`).join('')}</div></div>`;
+  if (view.page === 'pageActions') return `${head}<div class="body"><div class="group">${Object.entries(PAGE_ACTIONS).map(([id, name]) => `<label class="item">${name}<input type="checkbox" data-page="${id}" ${prefs.page[id] ? 'checked' : ''}></label>`).join('')}</div></div>`;
   if (view.page === 'customize') return `${head}<div class="editor">
     <div class="layouts" role="group" aria-label="Layout">
       <button data-act="layout" data-id="row" aria-label="Single row" title="Single row" aria-pressed="${prefs.layout === 'row'}">${icon('single')}</button>
@@ -254,7 +271,7 @@ function pageHtml() {
     ${editorHtml(sheetColumns())}</div>`;
   // The two pages below copy Chromium's layout, including a help button.
   const top = `<header><button data-act="back" aria-label="Back">${icon('back')}</button>${title}<button class="help" aria-label="Help">${icon('help')}</button></header>`;
-  const row = (name, sub, attrs = '') => `<button class="item${sub ? ' two' : ''}" ${attrs}><span>${name}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const row = (name, sub, attrs = '') => `<button class="item${sub ? ' two' : ''}" ${attrs}><span>${name}${sub ? `<small>${sub}</small>` : ''}</span>${sub ? icon('chevron') : ''}</button>`;
   if (!address) return `${top}<div class="body">
     <button class="search">${icon('find')}Search settings</button>
     <h3>Basics</h3><div class="group">${row('Search engine', 'DuckDuckGo')}${row('Address bar', where, 'data-act="address"')}${row('Privacy and security')}${row('Autofill and passwords')}</div>
@@ -282,17 +299,20 @@ function editorHtml(cols) {
     <button data-act="down" data-id="${id}" aria-label="Move ${ACTIONS[id][0]} down" ${i === selected.length - 1 ? 'disabled' : ''}>${icon('down')}</button>
     <button data-act="remove" data-id="${id}" aria-label="Remove ${ACTIONS[id][0]}">${icon('minus')}</button></div>`;
   const others = Object.keys(ACTIONS).filter(id => !selected.includes(id) && !onTop(id));
-  // Animate only when the note first appears, not on every redraw.
-  const enter = notice && !view.noted;
-  view.noted = !!notice;
-  return `<div class="card"><label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
+  // Animate only right after Show names is switched, never on navigation or other redraws.
+  const enter = notice && view.namesToggled;
+  view.namesToggled = false;
+  return `<div class="card" ${prefs.layout === 'row' ? '' : 'hidden'}><button class="opt" data-act="pagePage"><span>Page actions</span>${icon('chevron')}</button></div>
+  <p class="notice" ${prefs.layout === 'row' ? '' : 'hidden'}>Shown under the page address in the Single row menu. Switched off, an action moves to the menu list.</p>
+  <div class="card" ${prefs.layout === 'grid' ? '' : 'hidden'}><button class="opt" data-act="topPage"><span>Top right button<small>${ACTIONS[prefs.top][0]}</small></span>${icon('chevron')}</button></div>
+  <p class="notice" ${prefs.layout === 'grid' ? '' : 'hidden'}>Choose the action for the round button beside the site name at the top of the Grid menu.</p>
+  <div class="card"><label class="opt">Show names<input type="checkbox" id="names" ${prefs.names ? 'checked' : ''}></label></div>
   <p class="notice${enter ? ' enter' : ''}" role="status" ${notice ? '' : 'hidden'}><b>NOTE:</b> ${notice}</p>
   <h2>Quick Actions · ${selected.length} of ${max}</h2>
   <div class="card">${selected.map(row).join('')}${Array.from({ length: free }, (_, n) => `<button class="slot" data-act="slot">${icon('plus')}<span>Empty slot ${selected.length + n + 1}<small>Tap to choose an action</small></span></button>`).join('')}</div>
   <h2 id="addHead">Add${selected.length >= max ? ' · remove one first' : ''}</h2>
   <div class="card">${others.map(id => `<div class="edit">${icon(ACTIONS[id][1])}<span>${ACTIONS[id][0]}</span>
     <button data-act="add" data-id="${id}" aria-label="Add ${ACTIONS[id][0]}" ${selected.length >= max ? 'disabled' : ''}>${icon('plus')}</button></div>`).join('')}</div>
-  <div class="card" ${prefs.layout === 'grid' ? '' : 'hidden'}><button class="opt" data-act="topPage"><span>Top right button<small>${ACTIONS[prefs.top][0]}</small></span></button></div>
   <div class="card"><button class="item" data-act="reset">Reset to default</button></div>`;
 }
 
@@ -300,8 +320,8 @@ function render() {
   const device = $('device'), sheet = $('sheet'), top = view.bar === 'top';
   device.className = `${view.device} ${view.bar}${view.page ? ' paged' : ''}`;
   $('page').hidden = !view.page;
-  if (view.page !== 'customize') view.noted = false;
-  $('page').className = 'chrome';
+  // Customize menu and its Top right button list can be dragged with a mouse.
+  $('page').className = ['customize', 'topButton', 'pageActions'].includes(view.page) ? 'chrome pan' : 'chrome';
   $('page').innerHTML = view.page ? pageHtml() : '';
   sheet.hidden = !view.open;
   if (!view.open || top) sheet.classList.remove('expanded');
@@ -325,16 +345,19 @@ function render() {
   pinned.hidden = false;
   const shown = picks().slice(0, capacity(cols));
   const [topName, topIcon] = ACTIONS[prefs.top];
+  const onCard = Object.keys(PAGE_ACTIONS).filter(id => prefs.page[id]);
   const header = prefs.layout === 'grid'
     ? `<div class="site"><div class="logo">G</div><div><b>Google Search</b><small>www.google.com</small></div><button class="round" data-run="${prefs.top}" aria-label="${topName}" title="${topName}">${icon(topIcon)}</button></div>`
-    : `<div class="card urlcard"><p>https://duck.ai/share/7c0ac22c-3bbe-44c1-915b-fac05313b12e</p><div>${['copy','share','qr','reload'].map(k => `<button aria-label="${k}">${icon(k)}</button>`).join('')}</div></div>`;
-  // On short screens the grid scrolls with the list so the items are never squeezed out.
-  const roomy = device.clientHeight >= 640;
-  const quick = quickHtml(shown, cols);
-  pinned.innerHTML = header + (roomy ? quick : '');
+    // With page actions on, reload joins their row under the address. Alone, it sits beside the address.
+    : `<div class="card urlcard${onCard.length ? '' : ' compact'}"><p>https://duck.ai/share/7c0ac22c-3bbe-44c1-915b-fac05313b12e</p><div>${onCard.map(k => `<button aria-label="${PAGE_ACTIONS[k]}" title="${PAGE_ACTIONS[k]}">${icon(k)}</button>`).join('')}<button aria-label="Reload">${icon('reload')}</button></div></div>`;
+  // Only the header stays put. Quick Actions scroll with the list on every screen size.
+  pinned.innerHTML = header;
   // An action shown as a Quick Action is left out of the list.
-  const rest = Object.keys(ACTIONS).filter(id => !shown.includes(id) && !(prefs.layout === 'row' && (id === 'copy' || id === 'share')) && !onTop(id));
-  $('scroll').innerHTML = `${roomy ? '' : quick}<div class="card">${rest.map(item).join('')}</div>
+  const rest = Object.keys(ACTIONS).filter(id => !shown.includes(id) && !(prefs.layout === 'row' && prefs.page[id]) && !onTop(id));
+  const list = rest.map(item);
+  // QR code is only a page action, so it gets its own list row when switched off.
+  if (prefs.layout === 'row' && !prefs.page.qr) list.splice(rest.includes('ext') ? rest.indexOf('ext') : list.length, 0, `<button class="item">${icon('qr')}QR code</button>`);
+  $('scroll').innerHTML = `${quickHtml(shown, cols)}<div class="card">${list.join('')}</div>
     <div class="card"><button class="item">${icon('history')}Clear Browsing History<em>›</em></button></div>`;
 }
 
@@ -356,7 +379,7 @@ document.addEventListener('click', e => {
   if (run === 'settings') { view.page = 'settings'; view.open = false; return render(); }
   if (run) return toast(ACTIONS[run][0]);
   if (!act) return;
-  if (act === 'back') { view.page = { topButton: 'customize', customize: 'address', address: 'settings' }[view.page] ?? null; render(); $('page').scrollTop = 0; return; }
+  if (act === 'back') { view.page = { topButton: 'customize', pageActions: 'customize', customize: 'address', address: 'settings' }[view.page] ?? null; render(); $('page').scrollTop = 0; return; }
   if (act === 'address') { view.page = 'address'; return render(); }
   if (['add', 'remove', 'up', 'down'].includes(act)) keepShown();
   if (act !== 'up' && act !== 'down') view.dropped = [];
@@ -368,6 +391,7 @@ document.addEventListener('click', e => {
   }
   if (act === 'edit') view.page = 'customize';
   if (act === 'topPage') { view.page = 'topButton'; render(); $('page').scrollTop = 0; return; }
+  if (act === 'pagePage') { view.page = 'pageActions'; render(); $('page').scrollTop = 0; return; }
   if (act === 'layout') prefs.layout = id;
   if (act === 'add') q.push(id);
   if (act === 'remove') q.splice(i, 1);
@@ -389,9 +413,17 @@ document.addEventListener('change', e => {
     $('page').scrollTop = y;
     return;
   }
+  if (e.target.dataset.page) {
+    prefs.page[e.target.dataset.page] = e.target.checked;
+    const y = $('page').scrollTop;
+    save(); render();
+    $('page').scrollTop = y;
+    return;
+  }
   if (e.target.id !== 'names') return;
   const before = [...keepShown()];
   prefs.names = e.target.checked;
+  view.namesToggled = true;
   view.dropped = before.filter(id => !keepShown().includes(id));
   const y = $('page').scrollTop;
   save(); render();
@@ -486,6 +518,24 @@ addEventListener('pointerup', endHold);
 addEventListener('pointercancel', endHold);
 $('page').addEventListener('touchmove', e => { if (hold?.lifted && e.cancelable) e.preventDefault(); }, { passive: false });
 $('page').addEventListener('contextmenu', e => { if (e.target.closest('[data-pick]')) e.preventDefault(); });
+// Mouse drag scrolls these pages like a finger does. Touch already scrolls natively.
+let pan;
+$('page').addEventListener('pointerdown', e => {
+  dragged = false;
+  if (e.pointerType !== 'mouse' || e.button || !$('page').classList.contains('pan') || e.target.closest('input')) return;
+  pan = { y: e.clientY, top: $('page').scrollTop, moved: false };
+});
+addEventListener('pointermove', e => {
+  if (!pan) return;
+  if (hold?.lifted) return void (pan = null);
+  const dy = e.clientY - pan.y;
+  if (!pan.moved && Math.abs(dy) < 6) return;
+  pan.moved = dragged = true;
+  if (hold) { clearTimeout(hold.timer); hold = null; }
+  $('page').scrollTop = pan.top - dy;
+});
+addEventListener('pointerup', () => pan = null);
+addEventListener('pointercancel', () => pan = null);
 addEventListener('resize', render);
 $('dots').innerHTML = icon('more');
 render();
