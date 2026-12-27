@@ -1,0 +1,195 @@
+diff --git a/chrome/android/java/res/values/ids.xml b/chrome/android/java/res/values/ids.xml
+index c44cac6..79ff234 100644
+--- a/chrome/android/java/res/values/ids.xml
++++ b/chrome/android/java/res/values/ids.xml
+@@ -208,6 +208,8 @@ found in the LICENSE file.
+     <item type="id" name="ask_google_about_page_menu_id" />
+     <item type="id" name="auto_dark_web_contents_check_id" />
+     <item type="id" name="auto_dark_web_contents_id" />
++    <item type="id" name="onehand_night_mode_menu_id" />
++    <item type="id" name="onehand_night_mode_check_id" />
+     <item type="id" name="back_menu_id" />
+     <item type="id" name="bookmark_bar_parent_menu_id" />
+     <item type="id" name="bookmark_bar_state_always_hide_menu_id" />
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+index bbc4fb2..fbcf710 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/ChromeTabbedActivity.java
+@@ -215,6 +215,7 @@ import org.chromium.chrome.browser.native_page.NativePageAssassin;
+ import org.chromium.chrome.browser.navigation_predictor.NavigationPredictorBridge;
+ import org.chromium.chrome.browser.new_tab_url.DseNewTabUrlManager;
+ import org.chromium.chrome.browser.night_mode.NightModeStateProvider;
++import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
+ import org.chromium.chrome.browser.ntp.NewTabPage;
+ import org.chromium.chrome.browser.ntp.NewTabPageUma;
+ import org.chromium.chrome.browser.ntp_customization.NtpCustomizationCoordinator;
+@@ -4520,6 +4521,20 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+                 .closeTabs(TabClosureParams.closeAllTabs().build(), /* allowDialog= */ false);
+     }
+ 
++    private void toggleNightMode(Profile profile) {
++        WebContentsDarkModeController.setGlobalUserSettings(
++                profile, !WebContentsDarkModeController.isGlobalUserSettingsEnabled(profile));
++        // Apply to the tabs that are already loaded, not just on their next navigation.
++        for (boolean incognito : new boolean[] {false, true}) {
++            TabModel model = getTabModelSelector().getModel(incognito);
++            for (int i = 0; i < model.getCount(); i++) {
++                Tab tab = model.getTabAt(i);
++                WebContents webContents = tab == null ? null : tab.getWebContents();
++                if (webContents != null) webContents.notifyRendererPreferenceUpdate();
++            }
++        }
++    }
++
+     @Override
+     public boolean onMenuOrKeyboardAction(
+             final int id,
+@@ -4528,7 +4543,11 @@ public class ChromeTabbedActivity extends ChromeActivity implements PreAttachInt
+             @Nullable MotionEventInfo triggeringMotion) {
+         final Tab currentTab = getActivityTab();
+         boolean currentTabIsNtp = isTabNtp(currentTab);
+-        if (id == R.id.new_tab_menu_id) {
++        if ((id == R.id.onehand_night_mode_menu_id || id == R.id.onehand_night_mode_check_id)
++                && currentTab != null) {
++            toggleNightMode(currentTab.getProfile().getOriginalProfile());
++            return true;
++        } else if (id == R.id.new_tab_menu_id) {
+             if (!mTabModelSelector.isTabStateInitialized()) {
+                 RecordUserAction.record("MobileMenuNewTab.BeforeTabRestore");
+             }
+diff --git a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+index 4924ffc..cf43780 100644
+--- a/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
++++ b/chrome/android/java/src/org/chromium/chrome/browser/tabbed_mode/TabbedAppMenuPropertiesDelegate.java
+@@ -55,6 +55,7 @@ import org.chromium.chrome.browser.layouts.LayoutStateProvider;
+ import org.chromium.chrome.browser.multiwindow.MultiInstanceManager.PersistedInstanceType;
+ import org.chromium.chrome.browser.multiwindow.MultiWindowModeStateDispatcher;
+ import org.chromium.chrome.browser.multiwindow.MultiWindowUtils;
++import org.chromium.chrome.browser.night_mode.WebContentsDarkModeController;
+ import org.chromium.chrome.browser.omaha.UpdateMenuItemHelper;
+ import org.chromium.chrome.browser.open_in_app.OpenInAppMenuItemProvider;
+ import org.chromium.chrome.browser.preferences.Pref;
+@@ -552,6 +553,9 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+             modelList.add(buildListenToFeedItem());
+         }
+ 
++        // Night Mode
++        modelList.add(buildNightModeItem(shouldShowIconBeforeItem));
++
+         // Divider Line
+         AppMenuItemUtils.maybeAddDividerLine(modelList, R.id.divider_line_id);
+ 
+@@ -755,6 +759,9 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+             modelList.add(buildListenToFeedItem());
+         }
+ 
++        // Night Mode
++        modelList.add(buildNightModeItem(shouldShowIconBeforeItem));
++
+         // Divider Line
+         AppMenuItemUtils.maybeAddDividerLine(modelList, R.id.divider_line_id);
+ 
+@@ -1381,6 +1388,21 @@ public class TabbedAppMenuPropertiesDelegate extends AppMenuPropertiesDelegateIm
+         return new ListItem(AppMenuHandler.AppMenuItemType.STANDARD, model);
+     }
+ 
++    private ListItem buildNightModeItem(boolean showIcon) {
++        return new ListItem(
++                AppMenuHandler.AppMenuItemType.TITLE_BUTTON,
++                AppMenuItemUtils.buildModelForMenuItemWithCheckbox(
++                        mContext,
++                        getAppMenuItemTheme(),
++                        R.id.onehand_night_mode_menu_id,
++                        R.string.menu_night_mode,
++                        showIcon ? R.drawable.ic_brightness_medium_24dp : Resources.ID_NULL,
++                        R.id.onehand_night_mode_check_id,
++                        WebContentsDarkModeController.isGlobalUserSettingsEnabled(
++                                getProfileFromTabModel()),
++                        isMenuIconAtStart()));
++    }
++
+     private ListItem buildSettingsItem() {
+         return new ListItem(
+                 AppMenuHandler.AppMenuItemType.STANDARD,
+diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java
+index 2ec6c17..e29c438 100644
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsDarkModeController.java
+@@ -14,7 +14,6 @@ import org.chromium.components.content_settings.ContentSettingsType;
+ import org.chromium.components.ukm.UkmRecorder;
+ import org.chromium.content_public.browser.BrowserContextHandle;
+ import org.chromium.content_public.browser.WebContents;
+-import org.chromium.ui.util.ColorUtils;
+ import org.chromium.url.GURL;
+ 
+ /**
+@@ -69,8 +68,7 @@ public class WebContentsDarkModeController {
+ 
+         public boolean isFeatureEnabled(
+                 Context context, BrowserContextHandle browserContextHandle) {
+-            return isGlobalUserSettingsEnabled(browserContextHandle)
+-                    && ColorUtils.inNightMode(context);
++            return isGlobalUserSettingsEnabled(browserContextHandle);
+         }
+ 
+         public void recordAutoDarkUkm(WebContents webContents, boolean enabled) {
+@@ -85,9 +83,6 @@ public class WebContentsDarkModeController {
+             if (!isGlobalUserSettingsEnabled(browserContextHandle)) {
+                 return false;
+             }
+-            if (!ColorUtils.inNightMode(context)) {
+-                return false;
+-            }
+             if (!url.isEmpty() && !isEnabledForUrl(browserContextHandle, url)) {
+                 return false;
+             }
+diff --git a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
+index bda8d2b..d54ce11 100644
+--- a/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
++++ b/chrome/browser/ui/android/night_mode/java/src/org/chromium/chrome/browser/night_mode/WebContentsThemeClient.java
+@@ -39,14 +39,13 @@ public class WebContentsThemeClient {
+         if (ChromeFeatureList.isEnabled(ChromeFeatureList.FORCE_WEB_CONTENTS_DARK_MODE)) {
+             return true;
+         }
+-        if (!ChromeFeatureList.isEnabled(
+-                ChromeFeatureList.DARKEN_WEBSITES_CHECKBOX_IN_THEMES_SETTING)) {
+-            return false;
+-        }
+         Profile profile = Profile.fromWebContents(webContents);
+         if (profile == null) return false;
+ 
+-        return isNightModeEnabled(webContents)
++        // Night Mode darkens websites whatever theme the browser UI is using. Browser pages
++        // (chrome://) keep following the theme.
++        return WebContentsDarkModeController.isGlobalUserSettingsEnabled(profile)
++                && !"chrome".equals(webContents.getVisibleUrl().getScheme())
+                 && WebContentsDarkModeController.isEnabledForUrl(
+                         profile, webContents.getVisibleUrl());
+     }
+diff --git a/chrome/browser/ui/android/strings/android_chrome_strings.grd b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+index bf828e0..f636c37 100644
+--- a/chrome/browser/ui/android/strings/android_chrome_strings.grd
++++ b/chrome/browser/ui/android/strings/android_chrome_strings.grd
+@@ -4636,6 +4636,9 @@ To change this setting, <ph name="BEGIN_LINK">BEGIN_LINK</ph>delete the Titanium
+       <message name="IDS_MENU_SETTINGS" desc="Menu item for opening browser settings. [CHAR_LIMIT=27]">
+         Settings
+       </message>
++      <message name="IDS_MENU_NIGHT_MODE" desc="Menu item with a checkbox that darkens websites, independently of the browser theme. [CHAR_LIMIT=27]">
++        Night Mode
++      </message>
+       <message name="IDS_MENU_NTP_CUSTOMIZATION" desc="Option in item menu. User can click the 'Customize new tab page' option to open the 'Customize your new tab page' bottom sheet. [CHAR_LIMIT=27]">
+         Customize new tab page
+       </message>
+diff --git a/components/content_settings/core/common/features.cc b/components/content_settings/core/common/features.cc
+index 0f39811..6cb67cb 100644
+--- a/components/content_settings/core/common/features.cc
++++ b/components/content_settings/core/common/features.cc
+@@ -14,7 +14,7 @@ namespace content_settings {
+ BASE_FEATURE(kDarkenWebsitesCheckboxInThemesSetting,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ constexpr base::FeatureParam<bool> kDarkenWebsitesCheckboxOptOut{
+-    &kDarkenWebsitesCheckboxInThemesSetting, "opt_out", true};
++    &kDarkenWebsitesCheckboxInThemesSetting, "opt_out", false};
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+ namespace features {
