@@ -199,3 +199,6 @@ export PATCHED=1
 
 # menu: keep the shortcut row fixed while items scroll when controls are at the bottom
 git apply "$SCRIPT_DIR/patches/bottom-controls-pinned-menu-row.patch" || exit 1
+
+# Night Mode: a menu toggle that darkens websites, independently of the browser theme
+git apply "$SCRIPT_DIR/patches/onehand-night-mode.patch" || exit 1
